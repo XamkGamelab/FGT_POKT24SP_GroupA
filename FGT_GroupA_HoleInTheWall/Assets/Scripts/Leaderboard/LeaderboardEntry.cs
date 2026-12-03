@@ -1,22 +1,23 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using TMPro;
 
 [Serializable]
 public class LeaderboardEntry : MonoBehaviour
 {
-    public string Email;
+    public string PlayerName;
     public int Score;
 
-    [SerializeField] TMP_Text EmailText;
+    [FormerlySerializedAs("EmailText")]
+    [SerializeField] TMP_Text NameText;
     [SerializeField] TMP_Text ScoreText;
-    public void SetEntry(string email, int score)
+    public void SetEntry(string playerName, int score)
     {
-        Email = email;
+        PlayerName = playerName;
         Score = score;
 
-        EmailText.text = Email;
+        NameText.text = PlayerName;
         ScoreText.text = Score.ToString();
     }
 }

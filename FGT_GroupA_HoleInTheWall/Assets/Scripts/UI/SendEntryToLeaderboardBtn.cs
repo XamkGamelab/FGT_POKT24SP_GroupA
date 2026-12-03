@@ -13,7 +13,7 @@ public class SendEntryToLeaderboardBtn : MonoBehaviour
         if (!ValidateEntry())
             return;
 
-        //LeaderboardManager.Send.Invoke(nameField);
+        LeaderboardManager.SubmitScoreEvent.Invoke(nameField.text, GameManager.Instance.LastScore);
     });
 
     private bool ValidateEntry()

@@ -1,13 +1,9 @@
 using Firebase.Database;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using TMPro;
 using UniRx;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.SocialPlatforms.Impl;
-using UnityEngine.UI;
 
 public class LeaderboardManager : SingletonMono<LeaderboardManager>
 {
@@ -17,16 +13,12 @@ public class LeaderboardManager : SingletonMono<LeaderboardManager>
     [SerializeField] private LeaderboardEntry leaderBoardEntry = null;
     [SerializeField] private Transform leaderBoardContainer = null;
 
-    public static UnityEvent updateLeaderboardsEvent = new UnityEvent();
+    public static readonly UnityEvent<string, int> SubmitScoreEvent = new UnityEvent<string, int>();
+
     private void Awake()
     {
-        updateLeaderboardsEvent.AddListener(() =>
-        {
-            CleanEntries();
-            CreateEntries();
-        });
+        SubmitScoreEvent.AddListener(SubmitScore);
     }
-
     private void CleanEntries()
     {
         foreach(LeaderboardEntry entry in leaderboardEntries)
@@ -36,40 +28,50 @@ public class LeaderboardManager : SingletonMono<LeaderboardManager>
 
         leaderboardEntries.Clear();
     }
-    private void CreateEntries()
+    private void SubmitScore(string playerName, int score)
     {
-        //Handle DataSnapshot
-
+        if (string.IsNullOrWhiteSpace(playerName))
+        {
+            Debug.LogWarning("Enter a name before submitting a leaderboard score.");
+            return;
+        }
 
         FirebaseTasks.Instance.AddScoreToLeaders(
-            UserAccountDetails.Instance.User.Email,
-            UserAccountDetails.Instance.UserDetails.highScore,
+            playerName.Trim(),
+            score,
             maxScores).
             ToObservable().ObserveOnMainThread().Subscribe(
             onSuccess =>
             {
                 if (onSuccess == null)
                 {
-                    Debug.LogWarning("Something went wrong");
+                    Debug.LogWarning("Could not save the leaderboard score.");
                     return;
                 }
-                    
 
-                DataSnapshot leaderboardData = onSuccess;
+                DisplayEntries(onSuccess);
+            },
+            onError => Debug.LogException(onError));
+    }
 
-                string JSON = "{\"leaderboardList\":"+leaderboardData.GetRawJsonValue()+"}";
-                print(JSON);
-                Leaderboard parseData = JsonUtility.FromJson<Leaderboard>(JSON);
+    private void DisplayEntries(DataSnapshot leaderboardData)
+    {
+        CleanEntries();
 
-                print(parseData.leaderboardList.Count);
-                parseData.leaderboardList.ForEach(_listEntry =>
-                {
-                    LeaderboardEntry entry = Instantiate(leaderBoardEntry, leaderBoardContainer);
-                    entry.SetEntry(_listEntry.email, _listEntry.score);
+        string json = "{\"leaderboardList\":" + leaderboardData.GetRawJsonValue() + "}";
+        Leaderboard parsedData = JsonUtility.FromJson<Leaderboard>(json);
+        if (parsedData == null || parsedData.leaderboardList == null)
+        {
+            Debug.LogWarning("Could not parse leaderboard data.");
+            return;
+        }
 
-                    leaderboardEntries.Add(entry);
-                });
-            });
+        parsedData.leaderboardList.ForEach(entryData =>
+        {
+            LeaderboardEntry entry = Instantiate(leaderBoardEntry, leaderBoardContainer);
+            entry.SetEntry(entryData.name, entryData.score);
+            leaderboardEntries.Add(entry);
+        });
     }
 
     public class Leaderboard
@@ -80,11 +82,11 @@ public class LeaderboardManager : SingletonMono<LeaderboardManager>
     [Serializable]
     public class LeaderboardEntryJSON
     {
-        public string email;
+        public string name;
         public int score;
-        public LeaderboardEntryJSON(string email, int score)
+        public LeaderboardEntryJSON(string name, int score)
         {
-            this.email = email;
+            this.name = name;
             this.score = score;
         }
     }

@@ -22,6 +22,7 @@ public class Player : MonoBehaviour
     public Transform modelRoot;
 
     private ReactiveProperty<int> score = new();
+    public int Score => score.Value;
 
     private ReactiveProperty<int> streak = new();
 
@@ -109,8 +110,11 @@ public class Player : MonoBehaviour
 
     void Die()
     {
+        if (isDead)
+            return;
+
         OnPlayerDeath();
-        //GameManager.EndGameEvent.Invoke();
+        GameManager.Instance.EndGameWithLeaderboardEntry();
     }
 
     void HandleDeath()

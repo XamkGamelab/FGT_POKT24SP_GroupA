@@ -57,6 +57,7 @@ public class GameManager : MonoBehaviour
     public GameState CurGameState => curGameState.Value;
 
     private float gameTime = 0f;
+    public int LastScore { get; private set; }
 
     public static GameManager Instance = null;
 
@@ -90,9 +91,10 @@ public class GameManager : MonoBehaviour
         EndGameEvent.AddListener(() =>
         {
             curGameState.Value = GameState.Menu;
-            DeletePlayers();
+            if (players.Count > 0)
+                LastScore = players[0].Score;
 
-            //CanvasManager.ShowCanvas.Invoke("AddEntryToLeaderboard");
+            DeletePlayers();
 
             //PlayMenuMusic();
         });
@@ -148,12 +150,20 @@ public class GameManager : MonoBehaviour
     private void StartGame()
     {
         gameSpeed = startGameSpeed;
+        LastScore = 0;
 
         // PlayGameMusic();
         curGameState.Value = GameState.GameOn;
         CanvasManager.ShowGameCanvas.Invoke();
         ObstacleManager.NextTurnEvent.Invoke();
     }
+
+    public void EndGameWithLeaderboardEntry()
+    {
+        EndGameEvent.Invoke();
+        CanvasManager.ShowCanvas.Invoke("AddEntryToLeaderboard");
+    }
+
     private void Update()
     {
         if (CurGameState != GameState.GameOn || pauseCountdownActive)

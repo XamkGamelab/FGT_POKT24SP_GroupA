@@ -19,22 +19,22 @@ public class ObstacleManager : MonoBehaviour
 
     ObstacleObject curObstacle = null;
     public static readonly UnityEvent NextTurnEvent = new UnityEvent();
+    public static readonly UnityEvent StartPoseRecordingEvent = new UnityEvent();
     // Start is called before the first frame update
 
     private void Awake()
     {
         NextTurnEvent.AddListener(() =>
         {
-            //if(GetTurnType() == TurnType.Pose)
-            //{
-
-            //}
-            //else
-            //{
+            if (GetTurnType() == TurnType.Pose)
+            {
+                StartPoseRecordingEvent.Invoke();
+            }
+            else
+            {
                 SpawnObject(obstacles[0], obstacleSpawnPoint.position);
-
                 StartCoroutine(PlayWallMoveAnimations());
-            //}
+            }
         });
 
         GameManager.EndGameEvent.AddListener(() =>

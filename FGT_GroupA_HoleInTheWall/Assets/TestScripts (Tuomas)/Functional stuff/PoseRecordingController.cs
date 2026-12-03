@@ -54,38 +54,14 @@ public class PoseRecordingController : MonoBehaviour
         ReturnToIdle();
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        if (Keyboard.current == null)
-            return;
+        ObstacleManager.StartPoseRecordingEvent.AddListener(StartRecording);
+    }
 
-        if (Keyboard.current.rKey.wasPressedThisFrame)
-        {
-            switch (state)
-            {
-                case RecordingState.Idle:
-                    StartRecording();
-                    break;
-
-                case RecordingState.Recording:
-                    StartCoroutine(CaptureCountdown());
-                    break;
-            }
-        }
-
-        // Optional: cancel the current recording.
-        if (Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            if (state == RecordingState.Recording ||
-                state == RecordingState.Countdown)
-            {
-                StopAllCoroutines();
-
-                ReturnToIdle();
-
-                statusMessage = "Recording cancelled.";
-            }
-        }
+    private void OnDisable()
+    {
+        ObstacleManager.StartPoseRecordingEvent.RemoveListener(StartRecording);
     }
 
     // =========================================================
@@ -94,6 +70,16 @@ public class PoseRecordingController : MonoBehaviour
 
     private void StartRecording()
     {
+        if (state != RecordingState.Idle)
+            return;
+
+        if (!posePreview.TryGetMappedPoints(out _))
+        {
+            statusMessage = "No pose detected.";
+            ReturnToIdle();
+            return;
+        }
+
         state = RecordingState.Recording;
 
         statusMessage = "Prepare your pose.";
@@ -103,6 +89,8 @@ public class PoseRecordingController : MonoBehaviour
         cutGenerator.SetLivePreview(true);
 
         Debug.Log("Pose recording mode enabled.");
+
+        StartCoroutine(CaptureCountdown());
     }
 
     // =========================================================
@@ -169,57 +157,57 @@ public class PoseRecordingController : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showDebugUI)
-            return;
+        //if (!showDebugUI)
+        //    return;
 
-        GUILayout.BeginArea(
-            new Rect(15, 15, 300, 170),
-            GUI.skin.box
-        );
+        //GUILayout.BeginArea(
+        //    new Rect(15, 15, 300, 170),
+        //    GUI.skin.box
+        //);
 
-        GUILayout.Label(
-            "POSE RECORDING SYSTEM",
-            GUI.skin.box
-        );
+        //GUILayout.Label(
+        //    "POSE RECORDING SYSTEM",
+        //    GUI.skin.box
+        //);
 
-        GUILayout.Label("State: " + state);
+        //GUILayout.Label("State: " + state);
 
-        if (GeneratedWallStorage.Instance != null)
-        {
-            GUILayout.Label(
-                "Recorded walls: " + GeneratedWallStorage.Instance.Count
-            );
-        }
+        //if (GeneratedWallStorage.Instance != null)
+        //{
+        //    GUILayout.Label(
+        //        "Recorded walls: " + GeneratedWallStorage.Instance.Count
+        //    );
+        //}
 
-        GUILayout.Space(10);
+        //GUILayout.Space(10);
 
-        switch (state)
-        {
-            case RecordingState.Idle:
-                GUILayout.Label("Press R to start recording.");
-                break;
+        //switch (state)
+        //{
+        //    case RecordingState.Idle:
+        //        GUILayout.Label("Waiting for a pose turn...");
+        //        break;
 
-            case RecordingState.Recording:
-                GUILayout.Label("Press R to begin countdown.");
-                GUILayout.Label("Press ESC to cancel.");
-                break;
+        //    case RecordingState.Recording:
+        //        GUILayout.Label("Press R to begin countdown.");
+        //        GUILayout.Label("Press ESC to cancel.");
+        //        break;
 
-            case RecordingState.Countdown:
-                GUILayout.Label(
-                    "Capturing in: " + countdownRemaining
-                );
-                break;
+        //    case RecordingState.Countdown:
+        //        GUILayout.Label(
+        //            "Capturing in: " + countdownRemaining
+        //        );
+        //        break;
 
-            case RecordingState.Capturing:
-                GUILayout.Label("Generating wall...");
-                break;
-        }
+        //    case RecordingState.Capturing:
+        //        GUILayout.Label("Generating wall...");
+        //        break;
+        //}
 
-        GUILayout.Space(5);
+        //GUILayout.Space(5);
 
-        GUILayout.Label(statusMessage);
+        //GUILayout.Label(statusMessage);
 
-        GUILayout.EndArea();
+        //GUILayout.EndArea();
 
         // Large countdown in the center of the screen.
         if (state == RecordingState.Countdown)
