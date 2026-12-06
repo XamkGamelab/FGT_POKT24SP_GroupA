@@ -134,6 +134,8 @@ public class PoseRecordingController : MonoBehaviour
         statusMessage = success
             ? "Pose saved successfully!"
             : "Pose recording failed.";
+
+        ObstacleManager.NextTurnEvent.Invoke();
     }
 
     // =========================================================

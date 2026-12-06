@@ -67,6 +67,12 @@ public class BodyController : MonoBehaviour
     [Tooltip("Move the entire X Bot when you move.")]
     public bool enableRootMovement = true;
 
+    [Tooltip("Allow root movement up and down.")]
+    [SerializeField] private bool allowRootVerticalMovement;
+
+    [Tooltip("Allow root movement forward and backward.")]
+    [SerializeField] private bool allowRootDepthMovement;
+
     [Tooltip("Left/right movement multiplier.")]
     public float movementScale = 3f;
 
@@ -81,6 +87,9 @@ public class BodyController : MonoBehaviour
 
     [Tooltip("Ignore tiny movements caused by tracking noise.")]
     public float movementDeadzone = 0.01f;
+
+    [Tooltip("Smoothing time for tracked body landmarks, in seconds.")]
+    [SerializeField] private float trackingSmoothingTime = 0.08f;
 
     [Header("Play Area Bounds")]
     [SerializeField] private float leftPlayAreaX = -5f;
@@ -157,6 +166,8 @@ public class BodyController : MonoBehaviour
     // ============================================================
 
     private List<Vector3> currentLandmarks = new List<Vector3>();
+    private List<Vector3> targetLandmarks = new List<Vector3>();
+    private List<Vector3> landmarkSmoothingVelocities = new List<Vector3>();
     public List<Vector3> CurrentLandmarks => currentLandmarks;
 
 
@@ -532,20 +543,27 @@ public class BodyController : MonoBehaviour
 
     public void UpdateLandmarks(List<Vector3> _newLandmarks)
     {
-        // -----------------------------
-        // Get newest MediaPipe pose
-        // -----------------------------
-
         if (_newLandmarks == null || _newLandmarks.Count < 33)
             return;
 
-        currentLandmarks = _newLandmarks;
+        targetLandmarks = _newLandmarks;
+        if (currentLandmarks.Count != _newLandmarks.Count)
+        {
+            currentLandmarks = new List<Vector3>(_newLandmarks);
+            landmarkSmoothingVelocities = new List<Vector3>(new Vector3[_newLandmarks.Count]);
+        }
+        else if (!calibrated)
+        {
+            currentLandmarks = new List<Vector3>(_newLandmarks);
+        }
     }
 
     private void LateUpdate()
     {
         if (!calibrated)
             return;
+
+        SmoothLandmarks();
 
         if (enableRootMovement)
         {
@@ -575,7 +593,7 @@ public class BodyController : MonoBehaviour
     // ROOT MOVEMENT
     // ============================================================
 
-    Coroutine moveCoroutine;
+    private Vector3 rootMovementVelocity;
 
     private void ApplyRootMovement()
     {
@@ -602,15 +620,6 @@ public class BodyController : MonoBehaviour
         )
         {
             movement.x = 0f;
-        }
-
-
-        if (
-            Mathf.Abs(movement.y) <
-            movementDeadzone
-        )
-        {
-            movement.y = 0f;
         }
 
 
@@ -649,51 +658,36 @@ public class BodyController : MonoBehaviour
         // Apply individual scales
 
         worldMovement.x *= hasCalibratedPlayArea ? cameraAreaScale : movementScale;
-
-        worldMovement.z *= depthMovementScale;
-
-        worldMovement.y *= verticalMovementScale;
-
-
-        // Prevent X Bot from going below the initial position
-        if (worldMovement.y < initialRootPosition.y)
-        {
-            worldMovement.y = initialRootPosition.y;
-        }
-        // Target X Bot position
+        worldMovement.z = allowRootDepthMovement ? worldMovement.z * depthMovementScale : 0f;
+        worldMovement.y = allowRootVerticalMovement ? worldMovement.y * verticalMovementScale : 0f;
 
         Vector3 targetPosition = initialRootPosition + worldMovement;
 
-        //player.modelRoot.position = Vector3.MoveTowards(player.modelRoot.position, targetPosition, Time.deltaTime * rootMovementSpeed);
-
-        // Smooth movement
-        if(moveCoroutine != null && targetPosition != Vector3.zero)
-            StopCoroutine( moveCoroutine );
-       
-        moveCoroutine = StartCoroutine(SmoothMove(player.modelRoot.position, targetPosition, rootMovementTime));
-
-        //player.modelRoot.position =
-        //    Vector3.Lerp(
-        //        player.modelRoot.position,
-        //        targetPosition,
-        //        Time.deltaTime *
-        //        rootMovementSmooth
-        //    );
+        player.modelRoot.position = Vector3.SmoothDamp(
+            player.modelRoot.position,
+            targetPosition,
+            ref rootMovementVelocity,
+            Mathf.Max(0.001f, rootMovementTime)
+        );
     }
 
-    private IEnumerator SmoothMove(Vector3 _curPos, Vector3 _targetPos, float _duration)
+    private void SmoothLandmarks()
     {
-        float _timePassed = 0f;
-        while(_timePassed < _duration)
+        if (targetLandmarks == null || targetLandmarks.Count != currentLandmarks.Count)
+            return;
+
+        float smoothingTime = Mathf.Max(0.001f, trackingSmoothingTime);
+        for (int i = 0; i < currentLandmarks.Count; i++)
         {
-            _timePassed += Time.deltaTime;
-
-            float _percent = _timePassed / _duration;
-            player.modelRoot.position = Vector3.Lerp(_curPos, _targetPos, _percent);
-            yield return null;
+            Vector3 smoothingVelocity = landmarkSmoothingVelocities[i];
+            currentLandmarks[i] = Vector3.SmoothDamp(
+                currentLandmarks[i],
+                targetLandmarks[i],
+                ref smoothingVelocity,
+                smoothingTime
+            );
+            landmarkSmoothingVelocities[i] = smoothingVelocity;
         }
-        player.modelRoot.position = _targetPos;
-
     }
 
 

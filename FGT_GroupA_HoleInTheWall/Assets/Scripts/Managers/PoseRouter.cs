@@ -32,6 +32,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
     private readonly Dictionary<HumanTrackingPoint, Vector3> trackingPoints = new Dictionary<HumanTrackingPoint, Vector3>();
 
     private bool poseReady = false;
+    private bool trackingLossPauseSent;
     private int poseVersion;
     private float capturedHipX;
 
@@ -258,15 +259,23 @@ public class PoseRouter : SingletonMono<PoseRouter>
     private void OnPoseResult(PoseLandmarkerResult result)
     {
         if (result.poseLandmarks == null || result.poseLandmarks.Count == 0)
+        {
+            HandleLostTracking();
             return;
-
+        }
 
         var raw = result.poseLandmarks[0].landmarks;
-
-
         if (raw == null || raw.Count < MinimumPoseLandmarkCount)
+        {
+            HandleLostTracking();
             return;
+        }
 
+        if (trackingLossPauseSent)
+        {
+            trackingLossPauseSent = false;
+            Debug.Log("[PoseRouter] Pose tracking resumed. The game remains paused until resumed.");
+        }
 
         List<Vector3> mapped = new List<Vector3>(raw.Count);
 
@@ -298,6 +307,25 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
             poseReady = true;
         }
+    }
+
+    private void HandleLostTracking()
+    {
+        lock (poseLock)
+        {
+            poseReady = false;
+        }
+
+        if (GameManager.Instance == null ||
+            GameManager.Instance.CurGameState != GameManager.GameState.GameOn ||
+            trackingLossPauseSent)
+        {
+            return;
+        }
+
+        trackingLossPauseSent = true;
+        Debug.LogWarning("[PoseRouter] Pose tracking lost. Pausing the game.");
+        GameManager.OnPauseGameEvent.Invoke(true);
     }
 
     public List<Vector3> GetPoseLandmarks()
