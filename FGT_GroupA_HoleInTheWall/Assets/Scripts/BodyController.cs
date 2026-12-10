@@ -168,6 +168,9 @@ public class BodyController : MonoBehaviour
     private List<Vector3> currentLandmarks = new List<Vector3>();
     private List<Vector3> targetLandmarks = new List<Vector3>();
     private List<Vector3> landmarkSmoothingVelocities = new List<Vector3>();
+    private List<Vector3> currentWorldLandmarks = new List<Vector3>();
+    private List<Vector3> targetWorldLandmarks = new List<Vector3>();
+    private List<Vector3> worldLandmarkSmoothingVelocities = new List<Vector3>();
     public List<Vector3> CurrentLandmarks => currentLandmarks;
 
 
@@ -541,12 +544,19 @@ public class BodyController : MonoBehaviour
     // UPDATE
     // ============================================================
 
-    public void UpdateLandmarks(List<Vector3> _newLandmarks)
+    public void UpdateLandmarks(
+        List<Vector3> _newLandmarks,
+        List<Vector3> _newWorldLandmarks)
     {
-        if (_newLandmarks == null || _newLandmarks.Count < 33)
+        if (_newLandmarks == null || _newLandmarks.Count < 33 ||
+            _newWorldLandmarks == null || _newWorldLandmarks.Count < 33)
+        {
             return;
+        }
 
         targetLandmarks = _newLandmarks;
+        targetWorldLandmarks = _newWorldLandmarks;
+
         if (currentLandmarks.Count != _newLandmarks.Count)
         {
             currentLandmarks = new List<Vector3>(_newLandmarks);
@@ -556,6 +566,16 @@ public class BodyController : MonoBehaviour
         {
             currentLandmarks = new List<Vector3>(_newLandmarks);
         }
+
+        if (currentWorldLandmarks.Count != _newWorldLandmarks.Count)
+        {
+            currentWorldLandmarks = new List<Vector3>(_newWorldLandmarks);
+            worldLandmarkSmoothingVelocities = new List<Vector3>(new Vector3[_newWorldLandmarks.Count]);
+        }
+        else if (!calibrated)
+        {
+            currentWorldLandmarks = new List<Vector3>(_newWorldLandmarks);
+        }
     }
 
     private void LateUpdate()
@@ -564,6 +584,7 @@ public class BodyController : MonoBehaviour
             return;
 
         SmoothLandmarks();
+        SmoothWorldLandmarks();
 
         if (enableRootMovement)
         {
@@ -673,20 +694,44 @@ public class BodyController : MonoBehaviour
 
     private void SmoothLandmarks()
     {
-        if (targetLandmarks == null || targetLandmarks.Count != currentLandmarks.Count)
+        SmoothLandmarkList(
+            targetLandmarks,
+            currentLandmarks,
+            landmarkSmoothingVelocities
+        );
+    }
+
+    private void SmoothWorldLandmarks()
+    {
+        SmoothLandmarkList(
+            targetWorldLandmarks,
+            currentWorldLandmarks,
+            worldLandmarkSmoothingVelocities
+        );
+    }
+
+    private void SmoothLandmarkList(
+        List<Vector3> targets,
+        List<Vector3> current,
+        List<Vector3> smoothingVelocities)
+    {
+        if (targets == null || targets.Count != current.Count ||
+            smoothingVelocities.Count != current.Count)
+        {
             return;
+        }
 
         float smoothingTime = Mathf.Max(0.001f, trackingSmoothingTime);
-        for (int i = 0; i < currentLandmarks.Count; i++)
+        for (int i = 0; i < current.Count; i++)
         {
-            Vector3 smoothingVelocity = landmarkSmoothingVelocities[i];
-            currentLandmarks[i] = Vector3.SmoothDamp(
-                currentLandmarks[i],
-                targetLandmarks[i],
+            Vector3 smoothingVelocity = smoothingVelocities[i];
+            current[i] = Vector3.SmoothDamp(
+                current[i],
+                targets[i],
                 ref smoothingVelocity,
                 smoothingTime
             );
-            landmarkSmoothingVelocities[i] = smoothingVelocity;
+            smoothingVelocities[i] = smoothingVelocity;
         }
     }
 
@@ -893,22 +938,12 @@ public class BodyController : MonoBehaviour
 
     private void ApplyPose()
     {
-        if (
-            currentLandmarks == null ||
-            currentLandmarks.Count < 33
-        )
-        {
+        if (currentWorldLandmarks == null || currentWorldLandmarks.Count < 33)
             return;
-        }
 
-
-        Vector3 midHip = Mid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
-
-
-        Vector3 midShoulder = Mid(HumanTrackingPoint.LeftShoulder, HumanTrackingPoint.RightShoulder);
-
-
-        Vector3 midHead = Lm(HumanTrackingPoint.Head) + new Vector3(0f, 0f, headOffset);
+        Vector3 midHip = WorldMid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
+        Vector3 midShoulder = WorldMid(HumanTrackingPoint.LeftShoulder, HumanTrackingPoint.RightShoulder);
+        Vector3 midHead = WorldLm(HumanTrackingPoint.Head) + new Vector3(0f, 0f, headOffset);
 
 
         // ========================================================
@@ -934,8 +969,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftUpperArm,
-                Lm(HumanTrackingPoint.LeftShoulder),
-                Lm(HumanTrackingPoint.LeftElbow)
+                WorldLm(HumanTrackingPoint.LeftShoulder),
+                WorldLm(HumanTrackingPoint.LeftElbow)
             );
 
 
@@ -943,8 +978,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftLowerArm,
-                Lm(HumanTrackingPoint.LeftElbow),
-                Lm(HumanTrackingPoint.LeftWrist)
+                WorldLm(HumanTrackingPoint.LeftElbow),
+                WorldLm(HumanTrackingPoint.LeftWrist)
             );
 
 
@@ -952,8 +987,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightUpperArm,
-                Lm(HumanTrackingPoint.RightShoulder),
-                Lm(HumanTrackingPoint.RightElbow)
+                WorldLm(HumanTrackingPoint.RightShoulder),
+                WorldLm(HumanTrackingPoint.RightElbow)
             );
 
 
@@ -961,8 +996,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightLowerArm,
-                Lm(HumanTrackingPoint.RightElbow),
-                Lm(HumanTrackingPoint.RightWrist)
+                WorldLm(HumanTrackingPoint.RightElbow),
+                WorldLm(HumanTrackingPoint.RightWrist)
             );
         }
 
@@ -977,8 +1012,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftUpperLeg,
-                Lm(HumanTrackingPoint.LeftHip),
-                Lm(HumanTrackingPoint.LeftKnee)
+                WorldLm(HumanTrackingPoint.LeftHip),
+                WorldLm(HumanTrackingPoint.LeftKnee)
             );
 
 
@@ -986,8 +1021,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftLowerLeg,
-                Lm(HumanTrackingPoint.LeftKnee),
-                Lm(HumanTrackingPoint.LeftAnkle)
+                WorldLm(HumanTrackingPoint.LeftKnee),
+                WorldLm(HumanTrackingPoint.LeftAnkle)
             );
 
 
@@ -995,8 +1030,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightUpperLeg,
-                Lm(HumanTrackingPoint.RightHip),
-                Lm(HumanTrackingPoint.RightKnee)
+                WorldLm(HumanTrackingPoint.RightHip),
+                WorldLm(HumanTrackingPoint.RightKnee)
             );
 
 
@@ -1004,8 +1039,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightLowerLeg,
-                Lm(HumanTrackingPoint.RightKnee),
-                Lm(HumanTrackingPoint.RightAnkle)
+                WorldLm(HumanTrackingPoint.RightKnee),
+                WorldLm(HumanTrackingPoint.RightAnkle)
             );
         }
 
@@ -1107,10 +1142,19 @@ public class BodyController : MonoBehaviour
         return currentLandmarks[(int)trackingPoint];
     }
 
+    private Vector3 WorldLm(HumanTrackingPoint trackingPoint)
+    {
+        return currentWorldLandmarks[(int)trackingPoint];
+    }
 
     private Vector3 Mid(HumanTrackingPoint first, HumanTrackingPoint second)
     {
         return (Lm(first) + Lm(second)) * 0.5f;
+    }
+
+    private Vector3 WorldMid(HumanTrackingPoint first, HumanTrackingPoint second)
+    {
+        return (WorldLm(first) + WorldLm(second)) * 0.5f;
     }
 
 

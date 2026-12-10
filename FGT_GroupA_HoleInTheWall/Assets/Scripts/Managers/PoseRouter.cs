@@ -16,10 +16,10 @@ public enum HumanTrackingPoint
     RightWrist = 16,
     LeftHip = 23,
     RightHip = 24,
-    RightKnee = 25,
-    LeftKnee = 26,
-    RightAnkle = 27,
-    LeftAnkle = 28
+    LeftKnee = 25,
+    RightKnee = 26,
+    LeftAnkle = 27,
+    RightAnkle = 28
 }
 
 public class PoseRouter : SingletonMono<PoseRouter>
@@ -29,6 +29,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
     private readonly object poseLock = new object();
 
     private List<Vector3> pendingLandmarks;
+    private List<Vector3> pendingWorldLandmarks;
     private readonly Dictionary<HumanTrackingPoint, Vector3> trackingPoints = new Dictionary<HumanTrackingPoint, Vector3>();
 
     private bool poseReady = false;
@@ -74,7 +75,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
         yield return new WaitUntil(() => bodyController != null);
 
         bodyController.calibrateAutomatically = false;
-        bodyController.UpdateLandmarks(pendingLandmarks);
+        bodyController.UpdateLandmarks(pendingLandmarks, pendingWorldLandmarks);
         yield return bodyController.HandleStartCalibrationCoroutine();
 
         if (!calibratePlayArea)
@@ -258,14 +259,17 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
     private void OnPoseResult(PoseLandmarkerResult result)
     {
-        if (result.poseLandmarks == null || result.poseLandmarks.Count == 0)
+        if (result.poseLandmarks == null || result.poseLandmarks.Count == 0 ||
+            result.poseWorldLandmarks == null || result.poseWorldLandmarks.Count == 0)
         {
             HandleLostTracking();
             return;
         }
 
-        var raw = result.poseLandmarks[0].landmarks;
-        if (raw == null || raw.Count < MinimumPoseLandmarkCount)
+        var normalized = result.poseLandmarks[0].landmarks;
+        var world = result.poseWorldLandmarks[0].landmarks;
+        if (normalized == null || normalized.Count < MinimumPoseLandmarkCount ||
+            world == null || world.Count < MinimumPoseLandmarkCount)
         {
             HandleLostTracking();
             return;
@@ -277,34 +281,31 @@ public class PoseRouter : SingletonMono<PoseRouter>
             Debug.Log("[PoseRouter] Pose tracking resumed. The game remains paused until resumed.");
         }
 
-        List<Vector3> mapped = new List<Vector3>(raw.Count);
-
-
-        foreach (var lm in raw)
+        List<Vector3> mapped = new List<Vector3>(normalized.Count);
+        foreach (var landmark in normalized)
         {
-            /*
-             * Convert MediaPipe image coordinates
-             * to our tracking coordinate system.
-             *
-             * X:
-             * left/right
-             *
-             * Y:
-             * bottom/top
-             *
-             * Z:
-             * depth
-             */
-
-            mapped.Add(new Vector3(mirrorMovement ? 1f - lm.x : lm.x, 1f - lm.y, -lm.z));
+            mapped.Add(new Vector3(
+                mirrorMovement ? 1f - landmark.x : landmark.x,
+                1f - landmark.y,
+                -landmark.z
+            ));
         }
 
+        List<Vector3> mappedWorld = new List<Vector3>(world.Count);
+        foreach (var landmark in world)
+        {
+            mappedWorld.Add(new Vector3(
+                -landmark.x,
+                -landmark.y,
+                -landmark.z
+            ));
+        }
 
         lock (poseLock)
         {
             pendingLandmarks = mapped;
+            pendingWorldLandmarks = mappedWorld;
             poseVersion++;
-
             poseReady = true;
         }
     }
@@ -364,6 +365,6 @@ public class PoseRouter : SingletonMono<PoseRouter>
             return;
         }
 
-        bodyController.UpdateLandmarks(pendingLandmarks);
+        bodyController.UpdateLandmarks(pendingLandmarks, pendingWorldLandmarks);
     }
 }
