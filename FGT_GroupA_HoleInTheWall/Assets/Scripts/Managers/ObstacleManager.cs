@@ -19,7 +19,7 @@ public class ObstacleManager : MonoBehaviour
 
     ObstacleObject curObstacle = null;
     public static readonly UnityEvent NextTurnEvent = new UnityEvent();
-    public static readonly UnityEvent StartPoseRecordingEvent = new UnityEvent();
+    public static event Action OnStartPoseRecording = delegate { };
     // Start is called before the first frame update
 
     private void Awake()
@@ -28,7 +28,7 @@ public class ObstacleManager : MonoBehaviour
         {
             if (GetTurnType() == TurnType.Pose)
             {
-                StartPoseRecordingEvent.Invoke();
+                OnStartPoseRecording();
             }
             else
             {

@@ -61,8 +61,7 @@ public class WallGenerator : MonoBehaviour
             Vector3 position = transform.position +
                 direction * laneSpacing * (lane - 1);
 
-            GameObject prefab =
-                lane == poseLane ? poseWall : gapObject;
+            GameObject prefab = lane == poseLane ? poseWall : gapObject;
 
             GameObject spawnedWall = Instantiate(
                 prefab,

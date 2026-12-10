@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WallGenerator
   gapObject: {fileID: 2924773079243642279, guid: a92291f4131d0e3409d03c7d61e2c77a, type: 3}
-  laneSpacing: 4
+  laneSpacing: 2.5
   laneDirection: {x: 1, y: 0, z: 0}
   generateOnStart: 1
 --- !u!114 &470853610848894925
@@ -124,15 +124,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.x
-      value: 99.999985
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.y
-      value: 99.999985
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.z
-      value: 103.869995
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalPosition.x

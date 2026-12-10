@@ -56,12 +56,12 @@ public class PoseRecordingController : MonoBehaviour
 
     private void OnEnable()
     {
-        ObstacleManager.StartPoseRecordingEvent.AddListener(StartRecording);
+        ObstacleManager.OnStartPoseRecording += StartRecording;
     }
 
     private void OnDisable()
     {
-        ObstacleManager.StartPoseRecordingEvent.RemoveListener(StartRecording);
+        ObstacleManager.OnStartPoseRecording -= StartRecording;
     }
 
     // =========================================================
@@ -211,9 +211,21 @@ public class PoseRecordingController : MonoBehaviour
 
         //GUILayout.EndArea();
 
-        // Large countdown in the center of the screen.
+        // Show the pose prompt and countdown together.
         if (state == RecordingState.Countdown)
         {
+            GUIStyle promptStyle = new GUIStyle(GUI.skin.label);
+            promptStyle.fontSize = 36;
+            promptStyle.fontStyle = FontStyle.Bold;
+            promptStyle.alignment = TextAnchor.MiddleCenter;
+            promptStyle.normal.textColor = Color.white;
+
+            GUI.Label(
+                new Rect(Screen.width / 2f - 200f, 40f, 400f, 60f),
+                "Make a pose!",
+                promptStyle
+            );
+
             GUIStyle countdownStyle =
                 new GUIStyle(GUI.skin.label);
 

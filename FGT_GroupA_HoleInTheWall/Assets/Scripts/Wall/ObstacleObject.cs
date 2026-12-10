@@ -62,6 +62,7 @@ public class ObstacleObject : MonoBehaviour
     {
         if (collision.gameObject.GetComponentInParent<Player>() != null)
         {
+            print("Hit player");
             Player _p = collision.gameObject.GetComponentInParent<Player>();
             _p.TakeDmg();
             //SoundFXManager.Instance.PlayAudioClip(hitAudio, transform);
@@ -72,11 +73,10 @@ public class ObstacleObject : MonoBehaviour
     {
         if (other.gameObject.GetComponentInParent<Player>() != null)
         {
+            print("Add score to player");
             Player _p = other.gameObject.GetComponentInParent<Player>();
             _p.AddScore(scoreAmount);
             //SoundFXManager.Instance.PlayAudioClip(hitAudio, transform);
         }
-        //if (other.gameObject.TryGetComponent(out Player p))
-        //    p.AddScore(scoreAmount);
     }
 }

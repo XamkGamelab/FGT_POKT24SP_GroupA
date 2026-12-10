@@ -73,7 +73,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 0
-  m_IsKinematic: 1
+  m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -97,13 +97,16 @@ MonoBehaviour:
   enableSpine: 1
   enableHead: 1
   enableRootMovement: 1
+  allowRootVerticalMovement: 0
+  allowRootDepthMovement: 0
   movementScale: 15
   depthMovementScale: 1
   verticalMovementScale: 10
   rootMovementTime: 0.1
   movementDeadzone: 0.05
-  leftPlayAreaX: -5
-  rightPlayAreaX: 5
+  trackingSmoothingTime: 0.08
+  leftPlayAreaX: -3
+  rightPlayAreaX: 3
   enableRootRotation: 1
   rootRotationSpeed: 180
   rotationMultiplier: 1
@@ -278,8 +281,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.002, y: 0.007, z: 0.002}
-  m_Center: {x: 0, y: 0.002, z: 0}
+  m_Size: {x: 0.002, y: 0.0028646637, z: 0.002}
+  m_Center: {x: -4.8309082e-11, y: 0.0040677055, z: 8.517083e-10}
 --- !u!1 &8722542648905327815 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -588067475013488405, guid: 21e54ef8363fb194fa1ccfc4ee89cef0, type: 3}
@@ -304,8 +307,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.002, y: 0.007, z: 0.002}
-  m_Center: {x: 0, y: 0.002, z: 0}
+  m_Size: {x: 0.002, y: 0.0028062048, z: 0.002}
+  m_Center: {x: 1.3724752e-10, y: 0.004096902, z: 0.0000000042773287}
 --- !u!1001 &8823563055516108940
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -314,6 +317,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2359393147102215439}
     m_Modifications:
+    - target: {fileID: 827488746972390407, guid: 538ea44f37030654b89e41f9320c489d, type: 3}
+      propertyPath: InitialModule.size3D
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 827488746972390407, guid: 538ea44f37030654b89e41f9320c489d, type: 3}
       propertyPath: ShapeModule.radius.value
       value: 0.5
