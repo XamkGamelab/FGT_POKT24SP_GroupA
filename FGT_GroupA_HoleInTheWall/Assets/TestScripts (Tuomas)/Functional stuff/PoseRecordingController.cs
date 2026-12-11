@@ -33,6 +33,7 @@ public class PoseRecordingController : MonoBehaviour
     private RecordingState state = RecordingState.Idle;
 
     private int countdownRemaining;
+    private ObstacleManager.Difficulty recordingDifficulty = ObstacleManager.Difficulty.Easy;
 
     private string statusMessage = "";
 
@@ -68,10 +69,13 @@ public class PoseRecordingController : MonoBehaviour
     // START RECORDING
     // =========================================================
 
-    private void StartRecording()
+    private void StartRecording(ObstacleManager.Difficulty difficulty)
     {
         if (state != RecordingState.Idle)
             return;
+
+        recordingDifficulty = difficulty;
+        cutGenerator.SetDifficulty(difficulty);
 
         if (!posePreview.TryGetMappedPoints(out _))
         {
@@ -124,7 +128,7 @@ public class PoseRecordingController : MonoBehaviour
         try
         {
             // Capture the current pose and generate the wall.
-            success = wallCutter.CutWall();
+            success = wallCutter.CutWall(recordingDifficulty);
         }
         finally
         {

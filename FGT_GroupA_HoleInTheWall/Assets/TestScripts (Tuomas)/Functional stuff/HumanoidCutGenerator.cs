@@ -21,6 +21,14 @@ public class HumanoidCutGenerator : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float torsoPadding = 0.08f;
 
+    [Header("Difficulty Width Multipliers")]
+    [Min(0.01f)]
+    [SerializeField] private float easyWidthMultiplier = 1.35f;
+    [Min(0.01f)]
+    [SerializeField] private float mediumWidthMultiplier = 1f;
+    [Min(0.01f)]
+    [SerializeField] private float hardWidthMultiplier = 0.7f;
+
     [Header("Cutting Settings")]
     [Min(0f)]
     [SerializeField] private float clearance = 0.12f;
@@ -53,6 +61,22 @@ public class HumanoidCutGenerator : MonoBehaviour
     private float wallScaleZ;
 
     public IReadOnlyList<GameObject> Cutters => cutters;
+
+    private ObstacleManager.Difficulty difficulty = ObstacleManager.Difficulty.Easy;
+    private float WidthMultiplier => difficulty switch
+    {
+        ObstacleManager.Difficulty.Medium => mediumWidthMultiplier,
+        ObstacleManager.Difficulty.Hard => hardWidthMultiplier,
+        _ => easyWidthMultiplier
+    };
+
+    public void SetDifficulty(ObstacleManager.Difficulty newDifficulty)
+    {
+        difficulty = newDifficulty;
+
+        if (livePreview)
+            GenerateCutters();
+    }
 
     private void Update()
     {
@@ -149,7 +173,7 @@ public class HumanoidCutGenerator : MonoBehaviour
 
         float padding = Mathf.Max(
             0.005f,
-            torsoPadding + clearance
+            (torsoPadding + clearance) * WidthMultiplier
         );
 
         AddCirclePoints(outline, leftShoulder, padding);
@@ -186,7 +210,7 @@ public class HumanoidCutGenerator : MonoBehaviour
             "Cutter_Neck",
             shoulderCenter,
             head,
-            neckWidth
+            neckWidth * WidthMultiplier
         );
 
         List<Vector2> headOutline = new();
@@ -194,7 +218,7 @@ public class HumanoidCutGenerator : MonoBehaviour
         AddCirclePoints(
             headOutline,
             head,
-            headWidth * 0.5f + clearance
+            headWidth * 0.5f * WidthMultiplier + clearance * WidthMultiplier
         );
 
         CreateExtrudedCutter(
@@ -301,14 +325,14 @@ public class HumanoidCutGenerator : MonoBehaviour
 
         Vector2 bottomPoint = new Vector2(
             ankle.x,
-            wallBottom - limbWidth
+            wallBottom - limbWidth * WidthMultiplier
         );
 
         CreateRoundedSegment(
             "Cutter_Ground_" + anklePoint,
             ankle,
             bottomPoint,
-            limbWidth
+            limbWidth * WidthMultiplier
         );
     }
 
@@ -325,7 +349,7 @@ public class HumanoidCutGenerator : MonoBehaviour
             cutterName,
             points[start],
             points[end],
-            limbWidth
+            limbWidth * WidthMultiplier
         );
     }
 
@@ -335,7 +359,7 @@ public class HumanoidCutGenerator : MonoBehaviour
         Vector2 end,
         float width)
     {
-        float radius = width * 0.5f + clearance;
+        float radius = width * 0.5f + clearance * WidthMultiplier;
 
         List<Vector2> outline = new();
 

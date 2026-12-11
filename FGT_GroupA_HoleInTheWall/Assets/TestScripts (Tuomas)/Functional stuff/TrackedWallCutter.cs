@@ -19,14 +19,14 @@ public class TrackedWallCutter : MonoBehaviour
     [ContextMenu("Capture And Store Wall")]
     private void CutWallFromInspector()
     {
-        CutWall();
+        CutWall(ObstacleManager.Difficulty.Easy);
     }
 
     // =========================================================
     // CAPTURE AND GENERATE WALL
     // =========================================================
 
-    public bool CutWall()
+    public bool CutWall(ObstacleManager.Difficulty difficulty)
     {
         if (!Application.isPlaying || cutting)
             return false;
@@ -122,7 +122,7 @@ public class TrackedWallCutter : MonoBehaviour
             // =================================================
 
             GameObject storedWall =
-                GeneratedWallStorage.Instance.StoreWall(workingWall);
+                GeneratedWallStorage.Instance.StoreWall(workingWall, difficulty);
 
             if (storedWall == null)
             {

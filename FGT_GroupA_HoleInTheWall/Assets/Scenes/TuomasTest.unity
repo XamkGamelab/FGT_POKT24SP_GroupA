@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 448ee68024adb53408910f3d3da2e258, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GeneratedWallStorage
-  generatedWalls: []
+  initialWalls: []
 --- !u!4 &19355311
 Transform:
   m_ObjectHideFlags: 0

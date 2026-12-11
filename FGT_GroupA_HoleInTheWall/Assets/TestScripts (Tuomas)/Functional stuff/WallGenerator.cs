@@ -15,6 +15,8 @@ public class WallGenerator : MonoBehaviour
     [Header("Generation Settings")]
     [SerializeField] private bool generateOnStart = true;
 
+    private ObstacleManager.Difficulty difficulty = ObstacleManager.Difficulty.Easy;
+
     private const int LaneCount = 3;
 
     private bool hasGenerated;
@@ -23,6 +25,11 @@ public class WallGenerator : MonoBehaviour
     {
         if (generateOnStart)
             GenerateWall();
+    }
+
+    public void SetDifficulty(ObstacleManager.Difficulty newDifficulty)
+    {
+        difficulty = newDifficulty;
     }
 
     [ContextMenu("Generate Wall")]
@@ -43,10 +50,13 @@ public class WallGenerator : MonoBehaviour
             return;
         }
 
-        GameObject poseWall = GeneratedWallStorage.Instance.GetRandomWall();
+        GameObject poseWall = GeneratedWallStorage.Instance.GetRandomWall(difficulty);
 
         if (poseWall == null)
+        {
+            Debug.LogWarning($"No stored wall is available for {difficulty} difficulty.");
             return;
+        }
 
         // Randomly select one of the three lanes.
         int poseLane = Random.Range(0, LaneCount);

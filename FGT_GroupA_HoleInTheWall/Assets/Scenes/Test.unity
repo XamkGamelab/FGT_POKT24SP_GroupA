@@ -631,7 +631,7 @@ MonoBehaviour:
   limbWidth: 0.06
   jointSize: 0.1
   useSimulatedPose: 0
-  positionOffset: {x: 0, y: -1, z: 0}
+  positionOffset: {x: 0, y: -0.25, z: 0}
   previewDepthOffset: 1
   skeletonColor: {r: 0, g: 1, b: 0, a: 1}
 --- !u!4 &734190410
@@ -1185,10 +1185,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 448ee68024adb53408910f3d3da2e258, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GeneratedWallStorage
-  generatedWalls:
-  - {fileID: 6150817418765869249, guid: 2aa5a3b7d22e67649b59b62704acb7ef, type: 3}
-  - {fileID: 8043894566655953230, guid: d01d1c4dd535eef40a0ae498783f7f84, type: 3}
-  - {fileID: 3470071694347998151, guid: c187926fba67f2e43bc3828b0ab52e28, type: 3}
+  initialWalls:
+  - wall: {fileID: 6150817418765869249, guid: 2aa5a3b7d22e67649b59b62704acb7ef, type: 3}
+    difficulty: 0
+  - wall: {fileID: 8043894566655953230, guid: d01d1c4dd535eef40a0ae498783f7f84, type: 3}
+    difficulty: 0
+  - wall: {fileID: 3470071694347998151, guid: c187926fba67f2e43bc3828b0ab52e28, type: 3}
+    difficulty: 0
 --- !u!4 &1357362110
 Transform:
   m_ObjectHideFlags: 0
@@ -1615,6 +1618,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 102b7586b3cc7174daebe7e4561ec8ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
+  mediumDifficultyTurnThreshold: 10
+  hardDifficultyTurnThreshold: 30
+  easyScoreMultiplier: 1
+  mediumScoreMultiplier: 1.5
+  hardScoreMultiplier: 2
   obstacles:
   - {fileID: 470853610848894925, guid: 758bf94ba3923ab409f45543a898cfe3, type: 3}
   obstacleSpawnPoint: {fileID: 194329256}
@@ -1669,11 +1677,14 @@ MonoBehaviour:
   neckWidth: 0.2
   headWidth: 0.4
   torsoPadding: 0.08
+  easyWidthMultiplier: 1.35
+  mediumWidthMultiplier: 1
+  hardWidthMultiplier: 0.5
   clearance: 0.18
   depthPadding: 0.05
   roundness: 16
   extendGroundedLegs: 1
-  groundedThreshold: 0.5
+  groundedThreshold: 0.25
   cutterMaterial: {fileID: 2100000, guid: 41aac867e25b19f4f912cb132a217f40, type: 2}
   showCutterPreview: 0
   livePreview: 0
