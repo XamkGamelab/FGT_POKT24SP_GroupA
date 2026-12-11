@@ -99,7 +99,7 @@ public class GameManager : MonoBehaviour
             //PlayMenuMusic();
         });
 
-        curGameState.Subscribe(state =>
+        curGameState.ObserveOnMainThread().Subscribe(state =>
         {
             if (previousGameState == GameState.Paused && state == GameState.GameOn)
             {

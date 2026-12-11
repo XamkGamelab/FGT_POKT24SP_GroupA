@@ -631,7 +631,7 @@ MonoBehaviour:
   limbWidth: 0.06
   jointSize: 0.1
   useSimulatedPose: 0
-  positionOffset: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: -1, z: 0}
   previewDepthOffset: 1
   skeletonColor: {r: 0, g: 1, b: 0, a: 1}
 --- !u!4 &734190410
@@ -1295,7 +1295,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15aea0b3eff24d74e983061e1ef86657, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoseRouter
-  mirrorMovement: 0
+  mirrorMovement: 1
   calibratePlayArea: 1
   calibrationStandTime: 1
   calibrationPositionThreshold: 0.25
@@ -1665,15 +1665,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HumanoidCutGenerator
   posePreview: {fileID: 734190409}
   wall: {fileID: 7460094198367341856}
-  limbWidth: 0.24
+  limbWidth: 0.5
   neckWidth: 0.2
   headWidth: 0.4
   torsoPadding: 0.08
-  clearance: 0.12
+  clearance: 0.18
   depthPadding: 0.05
   roundness: 16
   extendGroundedLegs: 1
-  groundedThreshold: 0.25
+  groundedThreshold: 0.5
   cutterMaterial: {fileID: 2100000, guid: 41aac867e25b19f4f912cb132a217f40, type: 2}
   showCutterPreview: 0
   livePreview: 0
