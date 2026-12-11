@@ -1620,9 +1620,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
   mediumDifficultyTurnThreshold: 10
   hardDifficultyTurnThreshold: 30
-  easyScoreMultiplier: 1
-  mediumScoreMultiplier: 1.5
-  hardScoreMultiplier: 2
+  scoreMultipliers:
+  - 1
+  - 1.5
+  - 2
   obstacles:
   - {fileID: 470853610848894925, guid: 758bf94ba3923ab409f45543a898cfe3, type: 3}
   obstacleSpawnPoint: {fileID: 194329256}
