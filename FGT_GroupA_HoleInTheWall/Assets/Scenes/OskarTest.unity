@@ -25,8 +25,8 @@ RenderSettings:
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 0
-  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SubtractiveShadowColor: {r: 0, g: 0, b: 0, a: 1}
+  m_SkyboxMaterial: {fileID: 15303, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -493,6 +493,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8571076842341243442, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
+      propertyPath: m_Color.a
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8571076842341243442, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
       propertyPath: m_Color.b
       value: 0.3137255
       objectReference: {fileID: 0}
@@ -558,7 +562,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8571076843876106072, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
       propertyPath: m_Color.a
-      value: 0.21568628
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8571076843876106072, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
       propertyPath: m_Color.b
@@ -867,6 +871,9 @@ MonoBehaviour:
   neckWidth: 0.2
   headWidth: 0.4
   torsoPadding: 0.08
+  easyWidthMultiplier: 1.35
+  mediumWidthMultiplier: 1
+  hardWidthMultiplier: 0.7
   clearance: 0.12
   depthPadding: 0.05
   roundness: 16
@@ -1599,6 +1606,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 102b7586b3cc7174daebe7e4561ec8ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
+  mediumDifficultyTurnThreshold: 10
+  hardDifficultyTurnThreshold: 30
+  scoreMultipliers:
+  - 1
+  - 1.5
+  - 2
   obstacles:
   - {fileID: 470853610848894925, guid: 758bf94ba3923ab409f45543a898cfe3, type: 3}
   obstacleSpawnPoint: {fileID: 1604570212}
