@@ -46,6 +46,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
     [SerializeField] private bool calibratePlayArea = true;
     [SerializeField] private float calibrationStandTime = 1f;
     [SerializeField] private float calibrationPositionThreshold = 0.5f;
+    [SerializeField] private float centerCalibrationThreshold = 0.5f;
     [SerializeField] private float raisedArmThreshold = 0.03f;
 
     private enum CalibrationArm
@@ -187,7 +188,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
     {
         float stableTime = 0f;
         int lastPoseVersion = -1;
-        float threshold = Mathf.Max(0f, calibrationPositionThreshold);
+        float threshold = Mathf.Max(0f, centerCalibrationThreshold);
 
         while (stableTime < calibrationStandTime)
         {
@@ -443,13 +444,8 @@ public class PoseRouter : SingletonMono<PoseRouter>
     // Update is called once per frame
     void LateUpdate()
     {
-        if (GameManager.Instance.CurGameState != GameManager.GameState.GameOn)
+        if (bodyController == null || !poseReady)
             return;
-
-        if(!poseReady)
-        {
-            return;
-        }
 
         bodyController.UpdateLandmarks(pendingLandmarks, pendingWorldLandmarks);
     }
