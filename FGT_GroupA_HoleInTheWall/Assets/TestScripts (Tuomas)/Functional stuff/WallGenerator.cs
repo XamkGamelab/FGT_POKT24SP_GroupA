@@ -11,9 +11,13 @@ public class WallGenerator : MonoBehaviour
 
     [SerializeField]
     private Vector3 laneDirection = Vector3.forward;
+    [SerializeField]
+    private Vector3 spawnOffset = Vector3.down;
 
     [Header("Generation Settings")]
     [SerializeField] private bool generateOnStart = true;
+
+    private ObstacleManager.Difficulty difficulty = ObstacleManager.Difficulty.Easy;
 
     private const int LaneCount = 3;
 
@@ -23,6 +27,11 @@ public class WallGenerator : MonoBehaviour
     {
         if (generateOnStart)
             GenerateWall();
+    }
+
+    public void SetDifficulty(ObstacleManager.Difficulty newDifficulty)
+    {
+        difficulty = newDifficulty;
     }
 
     [ContextMenu("Generate Wall")]
@@ -43,10 +52,13 @@ public class WallGenerator : MonoBehaviour
             return;
         }
 
-        GameObject poseWall = GeneratedWallStorage.Instance.GetRandomWall();
+        GameObject poseWall = GeneratedWallStorage.Instance.GetRandomWall(difficulty);
 
         if (poseWall == null)
+        {
+            Debug.LogWarning($"No stored wall is available for {difficulty} difficulty.");
             return;
+        }
 
         // Randomly select one of the three lanes.
         int poseLane = Random.Range(0, LaneCount);
@@ -58,11 +70,9 @@ public class WallGenerator : MonoBehaviour
         for (int lane = 0; lane < LaneCount; lane++)
         {
             // Center the three lanes around this GameObject.
-            Vector3 position = transform.position +
-                direction * laneSpacing * (lane - 1);
+            Vector3 position = transform.position + spawnOffset + direction * laneSpacing * (lane - 1);
 
-            GameObject prefab =
-                lane == poseLane ? poseWall : gapObject;
+            GameObject prefab = lane == poseLane ? poseWall : gapObject;
 
             GameObject spawnedWall = Instantiate(
                 prefab,

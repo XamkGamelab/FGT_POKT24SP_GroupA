@@ -2812,7 +2812,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 497e61b3aafa92f4c9afa474d295c68a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  canvasName: Pause
+  canvasName: Menu
 --- !u!114 &608368238
 MonoBehaviour:
   m_ObjectHideFlags: 0

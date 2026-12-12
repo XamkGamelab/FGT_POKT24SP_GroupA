@@ -33,6 +33,7 @@ public class PoseRecordingController : MonoBehaviour
     private RecordingState state = RecordingState.Idle;
 
     private int countdownRemaining;
+    private ObstacleManager.Difficulty recordingDifficulty = ObstacleManager.Difficulty.Easy;
 
     private string statusMessage = "";
 
@@ -56,22 +57,25 @@ public class PoseRecordingController : MonoBehaviour
 
     private void OnEnable()
     {
-        ObstacleManager.StartPoseRecordingEvent.AddListener(StartRecording);
+        ObstacleManager.OnStartPoseRecording += StartRecording;
     }
 
     private void OnDisable()
     {
-        ObstacleManager.StartPoseRecordingEvent.RemoveListener(StartRecording);
+        ObstacleManager.OnStartPoseRecording -= StartRecording;
     }
 
     // =========================================================
     // START RECORDING
     // =========================================================
 
-    private void StartRecording()
+    private void StartRecording(ObstacleManager.Difficulty difficulty)
     {
         if (state != RecordingState.Idle)
             return;
+
+        recordingDifficulty = difficulty;
+        cutGenerator.SetDifficulty(difficulty);
 
         if (!posePreview.TryGetMappedPoints(out _))
         {
@@ -124,7 +128,7 @@ public class PoseRecordingController : MonoBehaviour
         try
         {
             // Capture the current pose and generate the wall.
-            success = wallCutter.CutWall();
+            success = wallCutter.CutWall(recordingDifficulty);
         }
         finally
         {
@@ -211,9 +215,21 @@ public class PoseRecordingController : MonoBehaviour
 
         //GUILayout.EndArea();
 
-        // Large countdown in the center of the screen.
+        // Show the pose prompt and countdown together.
         if (state == RecordingState.Countdown)
         {
+            GUIStyle promptStyle = new GUIStyle(GUI.skin.label);
+            promptStyle.fontSize = 36;
+            promptStyle.fontStyle = FontStyle.Bold;
+            promptStyle.alignment = TextAnchor.MiddleCenter;
+            promptStyle.normal.textColor = Color.white;
+
+            GUI.Label(
+                new Rect(Screen.width / 2f - 200f, 40f, 400f, 60f),
+                "Make a pose!",
+                promptStyle
+            );
+
             GUIStyle countdownStyle =
                 new GUIStyle(GUI.skin.label);
 

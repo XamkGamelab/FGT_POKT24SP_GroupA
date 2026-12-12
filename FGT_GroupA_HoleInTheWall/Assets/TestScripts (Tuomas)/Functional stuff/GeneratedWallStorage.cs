@@ -4,20 +4,37 @@ using UnityEngine;
 
 public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
 {
-    [Header("Stored Wall Shapes")]
-    [SerializeField]
-    private List<GameObject> generatedWalls = new();
+    [System.Serializable]
+    private struct InitialWall
+    {
+        public GameObject wall;
+        public ObstacleManager.Difficulty difficulty;
+    }
 
-    public IReadOnlyList<GameObject> GeneratedWalls =>
+    [Header("Initial Wall Shapes")]
+    [SerializeField] private List<InitialWall> initialWalls = new();
+
+    private readonly Dictionary<GameObject, ObstacleManager.Difficulty> generatedWalls = new();
+
+    public IReadOnlyDictionary<GameObject, ObstacleManager.Difficulty> GeneratedWalls =>
         generatedWalls;
 
     public int Count => generatedWalls.Count;
+
+    private void Awake()
+    {
+        foreach (InitialWall initialWall in initialWalls)
+        {
+            if (initialWall.wall != null)
+                generatedWalls[initialWall.wall] = initialWall.difficulty;
+        }
+    }
 
     // =========================================================
     // STORE GENERATED WALL
     // =========================================================
 
-    public GameObject StoreWall(GameObject sourceWall)
+    public GameObject StoreWall(GameObject sourceWall, ObstacleManager.Difficulty difficulty)
     {
         if (sourceWall == null)
             return null;
@@ -82,7 +99,7 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
         collider.convex = false;
         collider.sharedMesh = storedMesh;
 
-        generatedWalls.Add(storedWall);
+        generatedWalls.Add(storedWall, difficulty);
 
         Debug.Log(
             $"Wall stored successfully. " +
@@ -101,7 +118,16 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
         if (index < 0 || index >= generatedWalls.Count)
             return null;
 
-        return generatedWalls[index];
+        int currentIndex = 0;
+        foreach (GameObject wall in generatedWalls.Keys)
+        {
+            if (currentIndex == index)
+                return wall;
+
+            currentIndex++;
+        }
+
+        return null;
     }
 
     public GameObject GetRandomWall()
@@ -109,12 +135,35 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
         if (generatedWalls.Count == 0)
             return null;
 
-        int index = Random.Range(
-            0,
-            generatedWalls.Count
-        );
+        return GetWall(Random.Range(0, generatedWalls.Count));
+    }
 
-        return generatedWalls[index];
+    public GameObject GetRandomWall(ObstacleManager.Difficulty difficulty)
+    {
+        for (int candidate = (int)difficulty; candidate >= 0; candidate--)
+        {
+            List<GameObject> matchingWalls = new();
+            foreach (KeyValuePair<GameObject, ObstacleManager.Difficulty> entry in generatedWalls)
+            {
+                if (entry.Key != null && (int)entry.Value == candidate)
+                    matchingWalls.Add(entry.Key);
+            }
+
+            if (matchingWalls.Count > 0)
+            {
+                if (candidate != (int)difficulty)
+                {
+                    Debug.LogWarning(
+                        $"No {difficulty} wall is stored yet. " +
+                        $"Using a {((ObstacleManager.Difficulty)candidate)} wall instead."
+                    );
+                }
+
+                return matchingWalls[Random.Range(0, matchingWalls.Count)];
+            }
+        }
+
+        return null;
     }
 
     // =========================================================
@@ -146,14 +195,12 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
         Vector3 position,
         Quaternion rotation)
     {
-        if (generatedWalls.Count == 0)
+        GameObject template = GetRandomWall();
+        if (template == null)
             return null;
 
-        int index = Random.Range(
-            0,
-            generatedWalls.Count
-        );
-
-        return SpawnWall(index, position, rotation);
+        GameObject instance = Instantiate(template, position, rotation);
+        instance.SetActive(true);
+        return instance;
     }
 }

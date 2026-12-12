@@ -29,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 5030166230954965173}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 10}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -49,8 +49,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WallGenerator
   gapObject: {fileID: 2924773079243642279, guid: a92291f4131d0e3409d03c7d61e2c77a, type: 3}
-  laneSpacing: 4
+  laneSpacing: 2.5
   laneDirection: {x: 1, y: 0, z: 0}
+  spawnOffset: {x: 0, y: -0.75, z: 0}
   generateOnStart: 1
 --- !u!114 &470853610848894925
 MonoBehaviour:
@@ -124,15 +125,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.x
-      value: 99.999985
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.y
-      value: 99.999985
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalScale.z
-      value: 103.869995
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: db65b0f90074c0748b862f891016d502, type: 3}
       propertyPath: m_LocalPosition.x

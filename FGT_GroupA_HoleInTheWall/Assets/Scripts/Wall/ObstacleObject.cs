@@ -11,6 +11,18 @@ public class ObstacleObject : MonoBehaviour
 
     [SerializeField] private int scoreAmount = 10;
     public int ScoreAmount => scoreAmount;
+    public ObstacleManager.Difficulty WallDifficulty { get; private set; }
+    private float scoreMultiplier = 1f;
+
+    public void SetDifficulty(ObstacleManager.Difficulty difficulty, float multiplier)
+    {
+        WallDifficulty = difficulty;
+        scoreMultiplier = Mathf.Max(0f, multiplier);
+
+        WallGenerator wallGenerator = GetComponent<WallGenerator>();
+        if (wallGenerator != null)
+            wallGenerator.SetDifficulty(difficulty);
+    }
 
     // Start is called before the first frame update
     void Awake()
@@ -62,6 +74,7 @@ public class ObstacleObject : MonoBehaviour
     {
         if (collision.gameObject.GetComponentInParent<Player>() != null)
         {
+            print("Hit player");
             Player _p = collision.gameObject.GetComponentInParent<Player>();
             _p.TakeDmg();
             //SoundFXManager.Instance.PlayAudioClip(hitAudio, transform);
@@ -72,11 +85,10 @@ public class ObstacleObject : MonoBehaviour
     {
         if (other.gameObject.GetComponentInParent<Player>() != null)
         {
+            print("Add score to player");
             Player _p = other.gameObject.GetComponentInParent<Player>();
-            _p.AddScore(scoreAmount);
+            _p.AddScore(Mathf.RoundToInt(scoreAmount * scoreMultiplier));
             //SoundFXManager.Instance.PlayAudioClip(hitAudio, transform);
         }
-        //if (other.gameObject.TryGetComponent(out Player p))
-        //    p.AddScore(scoreAmount);
     }
 }

@@ -67,8 +67,8 @@ public class BodyController : MonoBehaviour
     [Tooltip("Move the entire X Bot when you move.")]
     public bool enableRootMovement = true;
 
-    [Tooltip("Allow root movement up and down.")]
-    [SerializeField] private bool allowRootVerticalMovement;
+    [Tooltip("Allow the root to follow hip height changes relative to the feet.")]
+    [SerializeField] private bool allowRootVerticalMovement = true;
 
     [Tooltip("Allow root movement forward and backward.")]
     [SerializeField] private bool allowRootDepthMovement;
@@ -80,7 +80,10 @@ public class BodyController : MonoBehaviour
     public float depthMovementScale = 3f;
 
     [Tooltip("Vertical movement multiplier.")]
-    public float verticalMovementScale = 0.5f;
+    public float verticalMovementScale = 2.5f;
+
+    [Tooltip("Maximum root height offset from its calibrated position.")]
+    [SerializeField] private float maxVerticalRootOffset = 0.5f;
 
     [Tooltip("Speed that whole-body movement takes in m/s.")]
     public float rootMovementTime = .25f;
@@ -168,6 +171,9 @@ public class BodyController : MonoBehaviour
     private List<Vector3> currentLandmarks = new List<Vector3>();
     private List<Vector3> targetLandmarks = new List<Vector3>();
     private List<Vector3> landmarkSmoothingVelocities = new List<Vector3>();
+    private List<Vector3> currentWorldLandmarks = new List<Vector3>();
+    private List<Vector3> targetWorldLandmarks = new List<Vector3>();
+    private List<Vector3> worldLandmarkSmoothingVelocities = new List<Vector3>();
     public List<Vector3> CurrentLandmarks => currentLandmarks;
 
 
@@ -176,6 +182,7 @@ public class BodyController : MonoBehaviour
     // ============================================================
 
     private Vector3 initialHipPosition;
+    private Vector3 initialFootPosition;
 
     private Vector3 initialBodyForward;
 
@@ -342,9 +349,10 @@ public class BodyController : MonoBehaviour
         }
 
         initialHipPosition = Mid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
+        initialFootPosition = Mid(HumanTrackingPoint.LeftAnkle, HumanTrackingPoint.RightAnkle);
         if (horizontalCenter.HasValue)
         {
-            initialHipPosition.x = horizontalCenter.Value;
+            initialFootPosition.x = horizontalCenter.Value;
         }
 
         initialBodyForward = CalculateBodyForwardWorld();
@@ -541,12 +549,19 @@ public class BodyController : MonoBehaviour
     // UPDATE
     // ============================================================
 
-    public void UpdateLandmarks(List<Vector3> _newLandmarks)
+    public void UpdateLandmarks(
+        List<Vector3> _newLandmarks,
+        List<Vector3> _newWorldLandmarks)
     {
-        if (_newLandmarks == null || _newLandmarks.Count < 33)
+        if (_newLandmarks == null || _newLandmarks.Count < 33 ||
+            _newWorldLandmarks == null || _newWorldLandmarks.Count < 33)
+        {
             return;
+        }
 
         targetLandmarks = _newLandmarks;
+        targetWorldLandmarks = _newWorldLandmarks;
+
         if (currentLandmarks.Count != _newLandmarks.Count)
         {
             currentLandmarks = new List<Vector3>(_newLandmarks);
@@ -556,6 +571,16 @@ public class BodyController : MonoBehaviour
         {
             currentLandmarks = new List<Vector3>(_newLandmarks);
         }
+
+        if (currentWorldLandmarks.Count != _newWorldLandmarks.Count)
+        {
+            currentWorldLandmarks = new List<Vector3>(_newWorldLandmarks);
+            worldLandmarkSmoothingVelocities = new List<Vector3>(new Vector3[_newWorldLandmarks.Count]);
+        }
+        else if (!calibrated)
+        {
+            currentWorldLandmarks = new List<Vector3>(_newWorldLandmarks);
+        }
     }
 
     private void LateUpdate()
@@ -564,6 +589,7 @@ public class BodyController : MonoBehaviour
             return;
 
         SmoothLandmarks();
+        SmoothWorldLandmarks();
 
         if (enableRootMovement)
         {
@@ -599,49 +625,24 @@ public class BodyController : MonoBehaviour
     {
         Vector3 currentHip =
             Mid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
+        Vector3 currentFootPosition =
+            Mid(HumanTrackingPoint.LeftAnkle, HumanTrackingPoint.RightAnkle);
 
-
-        /*
-         * Difference between the position
-         * where we calibrated and where
-         * the user is now.
-         */
-
-        Vector3 movement = currentHip - initialHipPosition;
+        Vector3 movement = Vector3.zero;
+        movement.x = currentFootPosition.x - initialFootPosition.x;
+        movement.y = (currentHip.y - initialHipPosition.y) -
+            (currentFootPosition.y - initialFootPosition.y);
 
 
         // -----------------------------
         // Deadzone
         // -----------------------------
 
-        if (
-            Mathf.Abs(movement.x) <
-            movementDeadzone
-        )
-        {
+        if (Mathf.Abs(movement.x) < movementDeadzone)
             movement.x = 0f;
-        }
 
-
-        if (
-            Mathf.Abs(movement.z) <
-            movementDeadzone
-        )
-        {
-            movement.z = 0f;
-        }
-
-
-        /*
-         * MediaPipe X:
-         *
-         * horizontal camera movement
-         *
-         * MediaPipe Z:
-         *
-         * distance from camera
-         */
-
+        if (Mathf.Abs(movement.y) < movementDeadzone)
+            movement.y = 0f;
 
         if (hasCalibratedPlayArea)
         {
@@ -652,14 +653,18 @@ public class BodyController : MonoBehaviour
             );
         }
 
-        Vector3 worldMovement = ConvertTrackingMovementToWorld(movement);
+        Vector3 worldMovement = Vector3.right * movement.x;
 
-
-        // Apply individual scales
-
+        // Apply individual scales.
         worldMovement.x *= hasCalibratedPlayArea ? cameraAreaScale : movementScale;
         worldMovement.z = allowRootDepthMovement ? worldMovement.z * depthMovementScale : 0f;
-        worldMovement.y = allowRootVerticalMovement ? worldMovement.y * verticalMovementScale : 0f;
+        worldMovement.y = allowRootVerticalMovement
+            ? Mathf.Clamp(
+                movement.y * verticalMovementScale,
+                -Mathf.Max(0f, maxVerticalRootOffset),
+                Mathf.Max(0f, maxVerticalRootOffset)
+            )
+            : 0f;
 
         Vector3 targetPosition = initialRootPosition + worldMovement;
 
@@ -673,85 +678,46 @@ public class BodyController : MonoBehaviour
 
     private void SmoothLandmarks()
     {
-        if (targetLandmarks == null || targetLandmarks.Count != currentLandmarks.Count)
+        SmoothLandmarkList(
+            targetLandmarks,
+            currentLandmarks,
+            landmarkSmoothingVelocities
+        );
+    }
+
+    private void SmoothWorldLandmarks()
+    {
+        SmoothLandmarkList(
+            targetWorldLandmarks,
+            currentWorldLandmarks,
+            worldLandmarkSmoothingVelocities
+        );
+    }
+
+    private void SmoothLandmarkList(
+        List<Vector3> targets,
+        List<Vector3> current,
+        List<Vector3> smoothingVelocities)
+    {
+        if (targets == null || targets.Count != current.Count ||
+            smoothingVelocities.Count != current.Count)
+        {
             return;
+        }
 
         float smoothingTime = Mathf.Max(0.001f, trackingSmoothingTime);
-        for (int i = 0; i < currentLandmarks.Count; i++)
+        for (int i = 0; i < current.Count; i++)
         {
-            Vector3 smoothingVelocity = landmarkSmoothingVelocities[i];
-            currentLandmarks[i] = Vector3.SmoothDamp(
-                currentLandmarks[i],
-                targetLandmarks[i],
+            Vector3 smoothingVelocity = smoothingVelocities[i];
+            current[i] = Vector3.SmoothDamp(
+                current[i],
+                targets[i],
                 ref smoothingVelocity,
                 smoothingTime
             );
-            landmarkSmoothingVelocities[i] = smoothingVelocity;
+            smoothingVelocities[i] = smoothingVelocity;
         }
     }
-
-
-    // ============================================================
-    // CAMERA RELATIVE MOVEMENT
-    // ============================================================
-
-    private Vector3 ConvertTrackingMovementToWorld(Vector3 movement)
-    {
-        /*
-         * Camera right.
-         *
-         * Positive X means movement toward
-         * the right side of the camera.
-         */
-
-        Vector3 cameraRight = Vector3.right;
-
-
-        /*
-         * Camera forward.
-         *
-         * Our mapped MediaPipe Z is positive
-         * when the user moves toward the camera.
-         *
-         * Therefore we use NEGATIVE camera.forward.
-         */
-
-        Vector3 towardCamera = -Vector3.forward;
-
-
-        /*
-         * Keep horizontal movement horizontal.
-         */
-
-        cameraRight.y = 0f;
-
-        towardCamera.y = 0f;
-
-
-        cameraRight.Normalize();
-
-        towardCamera.Normalize();
-
-
-        Vector3 worldMovement =
-            cameraRight * movement.x;
-
-
-        worldMovement +=
-            towardCamera * movement.z;
-
-
-        /*
-         * Vertical movement remains world vertical.
-         */
-
-        worldMovement.y =
-            movement.y;
-
-
-        return worldMovement;
-    }
-
 
     // ============================================================
     // ROOT ROTATION
@@ -762,15 +728,7 @@ public class BodyController : MonoBehaviour
 
 
         if (currentForward.sqrMagnitude < 0.0001f)
-        {
             return;
-        }
-
-
-        currentForward.y = 0f;
-
-        currentForward.Normalize();
-
 
         Vector3 startingForward = initialBodyForward;
 
@@ -801,7 +759,7 @@ public class BodyController : MonoBehaviour
         //Quaternion.RotateTowards(initialRootRotation, Quaternion.Euler(0f, angle, 0f), rootRotationTime);
         Quaternion targetRotation = Quaternion.AngleAxis(angle, Vector3.up) * initialRootRotation;
 
-        player.modelRoot.rotation = Quaternion.RotateTowards(player.modelRoot.rotation,targetRotation, Time.deltaTime * rootRotationSpeed);
+        player.modelRoot.rotation = Quaternion.RotateTowards(player.modelRoot.rotation, targetRotation, Time.deltaTime * rootRotationSpeed);
     }
     // ============================================================
     // CALCULATE BODY FORWARD
@@ -809,81 +767,22 @@ public class BodyController : MonoBehaviour
 
     private Vector3 CalculateBodyForwardWorld()
     {
-        /*
-         * Get shoulders.
-         */
+        if (currentWorldLandmarks == null || currentWorldLandmarks.Count < 33)
+            return Vector3.zero;
 
-        Vector3 leftShoulder = Lm(HumanTrackingPoint.LeftShoulder);
+        Vector3 bodyRight = (WorldLm(HumanTrackingPoint.RightShoulder) - WorldLm(HumanTrackingPoint.LeftShoulder) 
+            + (WorldLm(HumanTrackingPoint.RightHip) - WorldLm(HumanTrackingPoint.LeftHip))).normalized;
 
-        Vector3 rightShoulder = Lm(HumanTrackingPoint.RightShoulder);
+        Vector3 bodyUp = (WorldMid(HumanTrackingPoint.LeftShoulder, HumanTrackingPoint.RightShoulder) 
+            - WorldMid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip)).normalized;
 
-
-        /*
-         * Get hips.
-         */
-
-        Vector3 leftHip = Lm(HumanTrackingPoint.LeftHip);
-
-        Vector3 rightHip = Lm(HumanTrackingPoint.RightHip);
-
-
-        /*
-         * Body right direction.
-         */
-
-        Vector3 shoulderRight = rightShoulder - leftShoulder;
-
-
-        Vector3 hipRight = rightHip - leftHip;
-
-
-        Vector3 bodyRight = (shoulderRight + hipRight) * 0.5f;
-
-
-        bodyRight.Normalize();
-
-
-        /*
-         * Body up direction.
-         */
-
-        Vector3 hipCenter = (leftHip + rightHip) * 0.5f;
-
-
-        Vector3 shoulderCenter = (leftShoulder + rightShoulder) * 0.5f;
-
-
-        Vector3 bodyUp = (shoulderCenter - hipCenter).normalized;
-
-
-        /*
-         * Calculate forward.
-         */
-
-        Vector3 trackingForward = Vector3.Cross(bodyRight, bodyUp).normalized;
-
-
-        /*
-         * Convert tracking coordinates
-         * to Unity world coordinates.
-         */
-
-        Vector3 worldForward = TrackingDirectionToWorld(trackingForward);
-
-
+        Vector3 worldForward = Vector3.Cross(bodyRight, bodyUp);
         worldForward.y = 0f;
 
+        if (worldForward.sqrMagnitude < 0.0001f)
+            return Vector3.zero;
 
-        if ( worldForward.sqrMagnitude < 0.0001f)
-        {
-            return Vector3.forward;
-        }
-
-
-        worldForward.Normalize();
-
-
-        return worldForward;
+        return worldForward.normalized;
     }
 
 
@@ -893,22 +792,12 @@ public class BodyController : MonoBehaviour
 
     private void ApplyPose()
     {
-        if (
-            currentLandmarks == null ||
-            currentLandmarks.Count < 33
-        )
-        {
+        if (currentWorldLandmarks == null || currentWorldLandmarks.Count < 33)
             return;
-        }
 
-
-        Vector3 midHip = Mid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
-
-
-        Vector3 midShoulder = Mid(HumanTrackingPoint.LeftShoulder, HumanTrackingPoint.RightShoulder);
-
-
-        Vector3 midHead = Lm(HumanTrackingPoint.Head) + new Vector3(0f, 0f, headOffset);
+        Vector3 midHip = WorldMid(HumanTrackingPoint.LeftHip, HumanTrackingPoint.RightHip);
+        Vector3 midShoulder = WorldMid(HumanTrackingPoint.LeftShoulder, HumanTrackingPoint.RightShoulder);
+        Vector3 midHead = WorldLm(HumanTrackingPoint.Head) + new Vector3(0f, 0f, headOffset);
 
 
         // ========================================================
@@ -917,9 +806,6 @@ public class BodyController : MonoBehaviour
 
         if (enableSpine)
         {
-            //RotateBone(HumanBodyBones.Hips, midHip, midShoulder);
-
-
             RotateBone(HumanBodyBones.Spine, midHip, midShoulder);
         }
 
@@ -934,8 +820,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftUpperArm,
-                Lm(HumanTrackingPoint.LeftShoulder),
-                Lm(HumanTrackingPoint.LeftElbow)
+                WorldLm(HumanTrackingPoint.LeftShoulder),
+                WorldLm(HumanTrackingPoint.LeftElbow)
             );
 
 
@@ -943,8 +829,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftLowerArm,
-                Lm(HumanTrackingPoint.LeftElbow),
-                Lm(HumanTrackingPoint.LeftWrist)
+                WorldLm(HumanTrackingPoint.LeftElbow),
+                WorldLm(HumanTrackingPoint.LeftWrist)
             );
 
 
@@ -952,8 +838,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightUpperArm,
-                Lm(HumanTrackingPoint.RightShoulder),
-                Lm(HumanTrackingPoint.RightElbow)
+                WorldLm(HumanTrackingPoint.RightShoulder),
+                WorldLm(HumanTrackingPoint.RightElbow)
             );
 
 
@@ -961,8 +847,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightLowerArm,
-                Lm(HumanTrackingPoint.RightElbow),
-                Lm(HumanTrackingPoint.RightWrist)
+                WorldLm(HumanTrackingPoint.RightElbow),
+                WorldLm(HumanTrackingPoint.RightWrist)
             );
         }
 
@@ -977,8 +863,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftUpperLeg,
-                Lm(HumanTrackingPoint.LeftHip),
-                Lm(HumanTrackingPoint.LeftKnee)
+                WorldLm(HumanTrackingPoint.LeftHip),
+                WorldLm(HumanTrackingPoint.LeftKnee)
             );
 
 
@@ -986,8 +872,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.LeftLowerLeg,
-                Lm(HumanTrackingPoint.LeftKnee),
-                Lm(HumanTrackingPoint.LeftAnkle)
+                WorldLm(HumanTrackingPoint.LeftKnee),
+                WorldLm(HumanTrackingPoint.LeftAnkle)
             );
 
 
@@ -995,8 +881,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightUpperLeg,
-                Lm(HumanTrackingPoint.RightHip),
-                Lm(HumanTrackingPoint.RightKnee)
+                WorldLm(HumanTrackingPoint.RightHip),
+                WorldLm(HumanTrackingPoint.RightKnee)
             );
 
 
@@ -1004,8 +890,8 @@ public class BodyController : MonoBehaviour
 
             RotateBone(
                 HumanBodyBones.RightLowerLeg,
-                Lm(HumanTrackingPoint.RightKnee),
-                Lm(HumanTrackingPoint.RightAnkle)
+                WorldLm(HumanTrackingPoint.RightKnee),
+                WorldLm(HumanTrackingPoint.RightAnkle)
             );
         }
 
@@ -1019,21 +905,6 @@ public class BodyController : MonoBehaviour
             RotateBone(HumanBodyBones.Chest, midShoulder, midHead);
         }
     }
-    private Vector3 TrackingDirectionToWorld(Vector3 direction)
-    {
-
-        //Vector3 worldDirection =
-        //    Vector3.right * direction.x +
-        //    Vector3.up * direction.y +
-        //    Vector3.forward * direction.z;
-
-        return new Vector3(direction.x, direction.y, direction.z).normalized;
-    }
-
-    // ============================================================
-    // ROTATE BONE
-    // ============================================================
-
 
     private void RotateBone(HumanBodyBones bone, Vector3 from, Vector3 to)
     {
@@ -1066,10 +937,10 @@ public class BodyController : MonoBehaviour
             return;
 
         // Convert tracking direction into world space.
-        Vector3 worldDirection = TrackingDirectionToWorld(targetDirection);
+        
 
         // Convert world direction into the bone parent's local space.
-        Vector3 localDirection = boneTransform.parent.InverseTransformDirection(worldDirection);
+        Vector3 localDirection = boneTransform.parent.InverseTransformDirection(targetDirection.normalized);
 
         // Initialize previous direction.
         if (!previousDirections.TryGetValue(bone, out Vector3 previousDirection))
@@ -1107,10 +978,19 @@ public class BodyController : MonoBehaviour
         return currentLandmarks[(int)trackingPoint];
     }
 
+    private Vector3 WorldLm(HumanTrackingPoint trackingPoint)
+    {
+        return currentWorldLandmarks[(int)trackingPoint];
+    }
 
     private Vector3 Mid(HumanTrackingPoint first, HumanTrackingPoint second)
     {
         return (Lm(first) + Lm(second)) * 0.5f;
+    }
+
+    private Vector3 WorldMid(HumanTrackingPoint first, HumanTrackingPoint second)
+    {
+        return (WorldLm(first) + WorldLm(second)) * 0.5f;
     }
 
 

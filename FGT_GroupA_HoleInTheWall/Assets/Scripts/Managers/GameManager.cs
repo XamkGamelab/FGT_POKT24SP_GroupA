@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.Events;
 using UniRx;
 using UnityEngine.SceneManagement;
+using Mediapipe.Unity;
+using Mediapipe.Unity.Sample;
 using Mediapipe.Unity.Sample.UI;
 
 
@@ -71,6 +73,12 @@ public class GameManager : MonoBehaviour
 
         CheckForStartGameEvent.AddListener(() =>
         {
+            if (!CanAccessCameraFeed(out string cameraError))
+            {
+                Debug.LogError($"Cannot start game: {cameraError}");
+                return;
+            }
+
             curGameState.Value = GameState.Paused;
 
             SpawnPlayers().ToObservable()
@@ -99,7 +107,7 @@ public class GameManager : MonoBehaviour
             //PlayMenuMusic();
         });
 
-        curGameState.Subscribe(state =>
+        curGameState.ObserveOnMainThread().Subscribe(state =>
         {
             if (previousGameState == GameState.Paused && state == GameState.GameOn)
             {
@@ -124,6 +132,47 @@ public class GameManager : MonoBehaviour
         //Load UI and GameArena
         SceneManager.LoadScene(1, LoadSceneMode.Additive);
     }
+    private bool CanAccessCameraFeed(out string error)
+    {
+        if (ImageSourceProvider.ImageSource is not WebCamSource webcamSource)
+        {
+            error = "The active image source is not a webcam.";
+            return false;
+        }
+
+        if (WebCamTexture.devices == null || WebCamTexture.devices.Length == 0)
+        {
+            error = "No camera device is available.";
+            return false;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(
+                UnityEngine.Android.Permission.Camera))
+        {
+            error = "Camera permission is not granted.";
+            return false;
+        }
+#elif UNITY_IOS && !UNITY_EDITOR
+        if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
+        {
+            error = "Camera permission is not granted.";
+            return false;
+        }
+#endif
+
+        WebCamTexture feed = webcamSource.GetCurrentTexture() as WebCamTexture;
+        if (!webcamSource.isPrepared || !webcamSource.isPlaying ||
+            feed == null || feed.width <= 16 || feed.height <= 16)
+        {
+            error = "The camera feed is not running or has not initialized yet.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
     // Start is called before the first frame update
     private void Start()
     {
