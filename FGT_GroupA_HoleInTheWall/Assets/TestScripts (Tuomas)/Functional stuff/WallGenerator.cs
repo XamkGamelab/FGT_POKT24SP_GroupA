@@ -23,6 +23,24 @@ public class WallGenerator : MonoBehaviour
 
     private bool hasGenerated;
 
+    private void OnEnable()
+    {
+        GameManager.RunStartEvent.AddListener(ResetForRun);
+        GameManager.EndGameEvent.AddListener(ResetForRun);
+    }
+
+    private void OnDisable()
+    {
+        GameManager.RunStartEvent.RemoveListener(ResetForRun);
+        GameManager.EndGameEvent.RemoveListener(ResetForRun);
+    }
+
+    private void ResetForRun()
+    {
+        hasGenerated = false;
+        difficulty = ObstacleManager.Difficulty.Easy;
+    }
+
     private void Start()
     {
         if (generateOnStart)

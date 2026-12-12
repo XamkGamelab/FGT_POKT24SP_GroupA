@@ -23,11 +23,52 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
 
     private void Awake()
     {
+        GameManager.RunStartEvent.AddListener(InitializeRun);
+        GameManager.EndGameEvent.AddListener(ResetRun);
+    }
+
+    private void OnDestroy()
+    {
+        GameManager.RunStartEvent.RemoveListener(InitializeRun);
+        GameManager.EndGameEvent.RemoveListener(ResetRun);
+    }
+
+    private void InitializeRun()
+    {
+        ResetRun();
+    }
+
+    private void ResetRun()
+    {
+        foreach (GameObject wall in new List<GameObject>(generatedWalls.Keys))
+        {
+            if (wall == null || IsInitialWall(wall))
+                continue;
+
+            MeshFilter filter = wall.GetComponent<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null)
+                Destroy(filter.sharedMesh);
+
+            Destroy(wall);
+        }
+
+        generatedWalls.Clear();
         foreach (InitialWall initialWall in initialWalls)
         {
             if (initialWall.wall != null)
                 generatedWalls[initialWall.wall] = initialWall.difficulty;
         }
+    }
+
+    private bool IsInitialWall(GameObject wall)
+    {
+        foreach (InitialWall initialWall in initialWalls)
+        {
+            if (initialWall.wall == wall)
+                return true;
+        }
+
+        return false;
     }
 
     // =========================================================

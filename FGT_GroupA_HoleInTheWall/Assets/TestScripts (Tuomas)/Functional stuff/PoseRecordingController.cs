@@ -33,6 +33,7 @@ public class PoseRecordingController : MonoBehaviour
     private RecordingState state = RecordingState.Idle;
 
     private int countdownRemaining;
+    private Coroutine captureCountdownCoroutine;
     private ObstacleManager.Difficulty recordingDifficulty = ObstacleManager.Difficulty.Easy;
 
     private string statusMessage = "";
@@ -58,11 +59,28 @@ public class PoseRecordingController : MonoBehaviour
     private void OnEnable()
     {
         ObstacleManager.OnStartPoseRecording += StartRecording;
+        GameManager.RunStartEvent.AddListener(ResetRunState);
+        GameManager.EndGameEvent.AddListener(ResetRunState);
     }
 
     private void OnDisable()
     {
         ObstacleManager.OnStartPoseRecording -= StartRecording;
+        GameManager.RunStartEvent.RemoveListener(ResetRunState);
+        GameManager.EndGameEvent.RemoveListener(ResetRunState);
+    }
+
+    private void ResetRunState()
+    {
+        if (captureCountdownCoroutine != null)
+        {
+            StopCoroutine(captureCountdownCoroutine);
+            captureCountdownCoroutine = null;
+        }
+
+        recordingDifficulty = ObstacleManager.Difficulty.Easy;
+        statusMessage = string.Empty;
+        ReturnToIdle();
     }
 
     // =========================================================
@@ -94,7 +112,7 @@ public class PoseRecordingController : MonoBehaviour
 
         Debug.Log("Pose recording mode enabled.");
 
-        StartCoroutine(CaptureCountdown());
+        captureCountdownCoroutine = StartCoroutine(CaptureCountdown());
     }
 
     // =========================================================
@@ -135,6 +153,7 @@ public class PoseRecordingController : MonoBehaviour
             ReturnToIdle();
         }
 
+        captureCountdownCoroutine = null;
         statusMessage = success
             ? "Pose saved successfully!"
             : "Pose recording failed.";

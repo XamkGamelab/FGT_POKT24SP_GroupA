@@ -61,10 +61,39 @@ public class PoseRouter : SingletonMono<PoseRouter>
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Awake()
     {
-        AddPlayerToBodyControllerEvent.AddListener((_player) =>
+        AddPlayerToBodyControllerEvent.AddListener(HandlePlayerAdded);
+        GameManager.RunStartEvent.AddListener(ResetRunState);
+        GameManager.EndGameEvent.AddListener(ResetRunState);
+    }
+
+    private void OnDestroy()
+    {
+        AddPlayerToBodyControllerEvent.RemoveListener(HandlePlayerAdded);
+        GameManager.RunStartEvent.RemoveListener(ResetRunState);
+        GameManager.EndGameEvent.RemoveListener(ResetRunState);
+    }
+
+    private void HandlePlayerAdded(Player player)
+    {
+        bodyController = player.GetComponent<BodyController>();
+    }
+
+    private void ResetRunState()
+    {
+        lock (poseLock)
         {
-            bodyController = _player.GetComponent<BodyController>();
-        });
+            pendingLandmarks = null;
+            pendingWorldLandmarks = null;
+            poseReady = false;
+            poseVersion = 0;
+        }
+
+        trackingPoints.Clear();
+        trackingLossPauseSent = false;
+        capturedHipX = 0f;
+        showCalibrationGuidance = false;
+        calibrationGuidance = string.Empty;
+        bodyController = null;
     }
 
     private void OnEnable()
@@ -74,8 +103,8 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
     public IEnumerator HandleBodyCalibration()
     {
-        Debug.Log("[PoseRouter] Waiting for the body controller to initialize.");
-        yield return new WaitUntil(() => bodyController != null);
+        Debug.Log("[PoseRouter] Waiting for the body controller and a fresh pose.");
+        yield return new WaitUntil(() => bodyController != null && poseReady);
 
         bodyController.calibrateAutomatically = false;
         bodyController.UpdateLandmarks(pendingLandmarks, pendingWorldLandmarks);

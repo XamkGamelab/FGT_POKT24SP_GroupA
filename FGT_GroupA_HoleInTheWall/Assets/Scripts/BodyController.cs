@@ -194,11 +194,18 @@ public class BodyController : MonoBehaviour
 
     private void Awake()
     {
-        Player.OnPlayerDeath += (() =>
-        {
-            enableRootMovement = false;
-            enableRootRotation = false;
-        });
+        Player.OnPlayerDeath += HandlePlayerDeath;
+    }
+
+    private void OnDestroy()
+    {
+        Player.OnPlayerDeath -= HandlePlayerDeath;
+    }
+
+    private void HandlePlayerDeath()
+    {
+        enableRootMovement = false;
+        enableRootRotation = false;
     }
     // ============================================================
     // START
