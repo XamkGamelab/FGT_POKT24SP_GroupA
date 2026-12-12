@@ -1302,6 +1302,7 @@ MonoBehaviour:
   calibratePlayArea: 1
   calibrationStandTime: 1
   calibrationPositionThreshold: 0.25
+  centerCalibrationThreshold: 0.1
   raisedArmThreshold: 0.03
 --- !u!1 &1648670127
 GameObject:

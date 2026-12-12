@@ -11,6 +11,8 @@ public class WallGenerator : MonoBehaviour
 
     [SerializeField]
     private Vector3 laneDirection = Vector3.forward;
+    [SerializeField]
+    private Vector3 spawnOffset = Vector3.down;
 
     [Header("Generation Settings")]
     [SerializeField] private bool generateOnStart = true;
@@ -68,8 +70,7 @@ public class WallGenerator : MonoBehaviour
         for (int lane = 0; lane < LaneCount; lane++)
         {
             // Center the three lanes around this GameObject.
-            Vector3 position = transform.position +
-                direction * laneSpacing * (lane - 1);
+            Vector3 position = transform.position + spawnOffset + direction * laneSpacing * (lane - 1);
 
             GameObject prefab = lane == poseLane ? poseWall : gapObject;
 
