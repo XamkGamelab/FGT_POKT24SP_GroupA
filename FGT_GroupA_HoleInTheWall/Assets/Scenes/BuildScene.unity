@@ -1177,7 +1177,7 @@ GameObject:
   - component: {fileID: 1621174905}
   - component: {fileID: 1621174906}
   m_Layer: 0
-  m_Name: CameraManager
+  m_Name: PoseRouter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
