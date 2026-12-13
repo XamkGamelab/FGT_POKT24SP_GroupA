@@ -12,7 +12,7 @@ EditorBuildSettings:
     path: Assets/Scenes/LeUIScene.unity
     guid: 93884308ed22e414c98403c3abf68f54
   - enabled: 0
-    path: Assets/Scenes/FBX_Building_Scene.unity
+    path: Assets/Scenes/GameStageArena.unity
     guid: 99c9720ab356a0642a771bea13969a05
   - enabled: 0
     path: Assets/Scenes/Arena_Building_Scene.unity
