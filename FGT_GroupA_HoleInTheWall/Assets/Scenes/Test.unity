@@ -1578,7 +1578,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
   mediumDifficultyTurnThreshold: 10
   hardDifficultyTurnThreshold: 30
-  poseTurnPercent: 100
+  poseTurnPercent: 30
   scoreMultipliers:
   - 1
   - 1.5
