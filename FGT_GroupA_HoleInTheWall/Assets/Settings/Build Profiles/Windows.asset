@@ -21,11 +21,9 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/Scenes/Test.unity
+    m_path: Assets/Scenes/BuildScene.unity
   - m_enabled: 1
     m_path: Assets/Scenes/LeMainMenu.unity
-  - m_enabled: 1
-    m_path: Assets/Scenes/GameArena.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

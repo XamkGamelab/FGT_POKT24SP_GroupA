@@ -553,6 +553,7 @@ GameObject:
   m_Component:
   - component: {fileID: 489940751}
   - component: {fileID: 489940750}
+  - component: {fileID: 489940752}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -575,7 +576,7 @@ MonoBehaviour:
   gameSpeedDecrease: 0.1
   startGameSpeed: 10
   minGameSpeed: 1
-  wallWaitTime: 2
+  wallWaitTime: 5
   pauseToGameCountdown: 3
   playerPrefab: {fileID: 605760450605406556, guid: a6e1173b7efff3846add8bcbd1bf2478, type: 3}
   playerHolder: {fileID: 2088738281}
@@ -597,6 +598,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &489940752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489940749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1342f8658c75cf043b23b7c54ff59550, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GUIDrawHelper
+  instructionFontSize: 26
+  countdownFontSize: 100
+  topOffset: 40
+  instructionHeight: 100
 --- !u!1 &734190408
 GameObject:
   m_ObjectHideFlags: 0
@@ -1255,7 +1272,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15aea0b3eff24d74e983061e1ef86657, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoseRouter
-  mirrorMovement: 1
+  mirrorMovement: 0
   calibratePlayArea: 1
   calibrationStandTime: 1
   calibrationPositionThreshold: 0.25
@@ -1293,8 +1310,7 @@ MonoBehaviour:
   posePreview: {fileID: 734190409}
   cutGenerator: {fileID: 2120003672}
   wallCutter: {fileID: 214520762}
-  countdownDuration: 3
-  showDebugUI: 1
+  countdownDuration: 5
 --- !u!4 &1648670129
 Transform:
   m_ObjectHideFlags: 0
@@ -1578,7 +1594,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
   mediumDifficultyTurnThreshold: 10
   hardDifficultyTurnThreshold: 30
-  poseTurnPercent: 100
+  poseTurnPercent: 30
   scoreMultipliers:
   - 1
   - 1.5

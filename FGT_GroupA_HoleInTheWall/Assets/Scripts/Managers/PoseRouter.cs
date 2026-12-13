@@ -33,11 +33,10 @@ public class PoseRouter : SingletonMono<PoseRouter>
     private readonly Dictionary<HumanTrackingPoint, Vector3> trackingPoints = new Dictionary<HumanTrackingPoint, Vector3>();
 
     private bool poseReady = false;
-    private bool trackingLossPauseSent;
+    private volatile bool trackingLossPauseSent;
+    private volatile bool trackingLossPauseQueued;
     private int poseVersion;
     private float capturedHipX;
-    private bool showCalibrationGuidance;
-    private string calibrationGuidance = string.Empty;
 
     BodyController bodyController;
     public static UnityEvent<Player> AddPlayerToBodyControllerEvent = new UnityEvent<Player>();
@@ -66,11 +65,12 @@ public class PoseRouter : SingletonMono<PoseRouter>
         GameManager.EndGameEvent.AddListener(ResetRunState);
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         AddPlayerToBodyControllerEvent.RemoveListener(HandlePlayerAdded);
         GameManager.RunStartEvent.RemoveListener(ResetRunState);
         GameManager.EndGameEvent.RemoveListener(ResetRunState);
+        base.OnDestroy();
     }
 
     private void HandlePlayerAdded(Player player)
@@ -90,9 +90,9 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
         trackingPoints.Clear();
         trackingLossPauseSent = false;
+        trackingLossPauseQueued = false;
         capturedHipX = 0f;
-        showCalibrationGuidance = false;
-        calibrationGuidance = string.Empty;
+        HideGuidance();
         bodyController = null;
     }
 
@@ -121,8 +121,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
     private IEnumerator CapturePlayArea()
     {
-        showCalibrationGuidance = true;
-
+        ShowGuidance($"Move to the left edge of the play area, raise your left arm, and hold still for {calibrationStandTime:F1} seconds.");
         Debug.Log($"[PoseRouter] Move to the left edge of the play area, raise your left arm, and hold still for {calibrationStandTime:F1} seconds.");
         yield return CaptureStableHipX(CalibrationArm.Left);
         float leftX = capturedHipX;
@@ -143,17 +142,16 @@ public class PoseRouter : SingletonMono<PoseRouter>
         if (bodyController.CalibratePlayArea(leftX, rightX))
         {
             Debug.Log("[PoseRouter] Play area calibration succeeded.");
-            calibrationGuidance = "Calibration complete. Starting game...";
+            ShowGuidance("Calibration complete. Starting game...");
         }
         else
         {
             Debug.LogError("[PoseRouter] Play area calibration failed.");
-            calibrationGuidance = "Play area calibration failed.";
+            ShowGuidance("Play area calibration failed.");
         }
 
         yield return new WaitForSecondsRealtime(1f);
-        showCalibrationGuidance = false;
-        calibrationGuidance = string.Empty;
+        HideGuidance();
     }
 
     private IEnumerator CaptureStableHipX(CalibrationArm arm)
@@ -169,9 +167,9 @@ public class PoseRouter : SingletonMono<PoseRouter>
         {
             if (!TryGetRaisedArm(arm))
             {
-                calibrationGuidance = arm == CalibrationArm.Left
+                ShowGuidance(arm == CalibrationArm.Left
                     ? "Move to the LEFT edge and raise your LEFT arm."
-                    : "Move to the RIGHT edge and raise your RIGHT arm.";
+                    : "Move to the RIGHT edge and raise your RIGHT arm.");
                 stableTime = 0f;
                 positionSum = 0f;
                 sampleCount = 0;
@@ -180,7 +178,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
                 continue;
             }
 
-            calibrationGuidance = $"Hold still... {Mathf.Max(0f, calibrationStandTime - stableTime):F1}s";
+            ShowGuidance($"Hold still... {Mathf.Max(0f, calibrationStandTime - stableTime):F1}s");
 
             float currentHipX;
             int currentPoseVersion;
@@ -208,9 +206,9 @@ public class PoseRouter : SingletonMono<PoseRouter>
         }
 
         capturedHipX = positionSum / sampleCount;
-        calibrationGuidance = arm == CalibrationArm.Left
+        ShowGuidance(arm == CalibrationArm.Left
             ? "Left edge captured. Lower your arm."
-            : "Right edge captured. Lower your arm.";
+            : "Right edge captured. Lower your arm.");
     }
 
     private IEnumerator WaitForReturnToCenter(float centerX)
@@ -221,9 +219,9 @@ public class PoseRouter : SingletonMono<PoseRouter>
 
         while (stableTime < calibrationStandTime)
         {
-            calibrationGuidance =
+            ShowGuidance(
                 $"Return to the CENTER of the play area and hold still. " +
-                $"{Mathf.Max(0f, calibrationStandTime - stableTime):F1}s";
+                $"{Mathf.Max(0f, calibrationStandTime - stableTime):F1}s");
 
             if (TryGetHipX(out float hipX, out int currentPoseVersion) &&
                 currentPoseVersion != lastPoseVersion)
@@ -239,48 +237,30 @@ public class PoseRouter : SingletonMono<PoseRouter>
             yield return null;
         }
 
-        calibrationGuidance = "Center position captured.";
+        ShowGuidance("Center position captured.");
         Debug.Log("[PoseRouter] Returned to the center of the play area.");
     }
 
-    private void OnGUI()
+    private void ShowGuidance(string message)
     {
-        if (!showCalibrationGuidance)
-            return;
+        UniRx.MainThreadDispatcher.Send(ShowGuidanceOnMainThread, message);
+    }
 
-        GUIStyle style = new GUIStyle(GUI.skin.box)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 24,
-            fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white },
-            wordWrap = true
-        };
+    private void ShowGuidanceOnMainThread(object message)
+    {
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.ShowInstruction((string)message);
+    }
 
-        GUI.Label(
-            new Rect(Screen.width / 2f - 300f, 40f, 600f, 90f),
-            calibrationGuidance,
-            style
-        );
+    private void HideGuidance()
+    {
+        UniRx.MainThreadDispatcher.Send(HideGuidanceOnMainThread, null);
+    }
 
-
-        if (!trackingLossPauseSent)
-            return;
-
-        GUIStyle pauseStyle = new GUIStyle(GUI.skin.box)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 24,
-            fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white },
-            wordWrap = true
-        };
-
-        GUI.Label(
-            new Rect(Screen.width / 2f - 300f, 40f, 600f, 90f),
-            "Tracking Lost - Game Paused",
-            pauseStyle
-        );
+    private void HideGuidanceOnMainThread(object state)
+    {
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.Hide();
     }
 
     private bool TryGetRaisedArm(CalibrationArm arm)
@@ -393,12 +373,8 @@ public class PoseRouter : SingletonMono<PoseRouter>
             return;
         }
 
-        if (trackingLossPauseSent)
-        {
-            trackingLossPauseSent = false;
-            GameManager.OnPauseGameEvent.Invoke(false);
-            Debug.Log("[PoseRouter] Pose tracking resumed. The game remains paused until resumed.");
-        }
+        if (trackingLossPauseSent || trackingLossPauseQueued)
+            UniRx.MainThreadDispatcher.Send(HandleTrackingRestoredOnMainThread, null);
 
         List<Vector3> mapped = new List<Vector3>(normalized.Count);
         foreach (var landmark in normalized)
@@ -429,6 +405,18 @@ public class PoseRouter : SingletonMono<PoseRouter>
         }
     }
 
+    private void HandleTrackingRestoredOnMainThread(object state)
+    {
+        trackingLossPauseQueued = false;
+        if (!trackingLossPauseSent)
+            return;
+
+        trackingLossPauseSent = false;
+        GameManager.OnPauseGameEvent.Invoke(false);
+        ShowGuidance("Tracking restored. Resuming...");
+        Debug.Log("[PoseRouter] Pose tracking resumed.");
+    }
+
     private void HandleLostTracking()
     {
         lock (poseLock)
@@ -436,12 +424,27 @@ public class PoseRouter : SingletonMono<PoseRouter>
             poseReady = false;
         }
 
-        if (GameManager.Instance == null || GameManager.Instance.CurGameState != GameManager.GameState.GameOn || trackingLossPauseSent)
+        if (trackingLossPauseSent || trackingLossPauseQueued)
             return;
+
+        trackingLossPauseQueued = true;
+        UniRx.MainThreadDispatcher.Send(HandleLostTrackingOnMainThread, null);
+    }
+
+    private void HandleLostTrackingOnMainThread(object state)
+    {
+        trackingLossPauseQueued = false;
+        if (GameManager.Instance == null ||
+            GameManager.Instance.CurGameState != GameManager.GameState.GameOn ||
+            trackingLossPauseSent)
+        {
+            return;
+        }
 
         trackingLossPauseSent = true;
         Debug.LogWarning("[PoseRouter] Pose tracking lost. Pausing the game.");
         GameManager.OnPauseGameEvent.Invoke(true);
+        ShowGuidance("Tracking lost. Game paused.");
     }
 
     public List<Vector3> GetPoseLandmarks()

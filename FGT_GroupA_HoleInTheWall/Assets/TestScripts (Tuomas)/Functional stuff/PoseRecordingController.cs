@@ -27,9 +27,6 @@ public class PoseRecordingController : MonoBehaviour
     [Min(1)]
     [SerializeField] private int countdownDuration = 3;
 
-    [Header("Debug UI")]
-    [SerializeField] private bool showDebugUI = true;
-
     private RecordingState state = RecordingState.Idle;
 
     private int countdownRemaining;
@@ -99,12 +96,14 @@ public class PoseRecordingController : MonoBehaviour
         {
             statusMessage = "No pose detected.";
             ReturnToIdle();
+            ShowInstruction(statusMessage);
             return;
         }
 
         state = RecordingState.Recording;
 
         statusMessage = "Prepare your pose.";
+        ShowInstruction(statusMessage);
 
         posePreview.SetPreviewVisible(true);
 
@@ -128,6 +127,7 @@ public class PoseRecordingController : MonoBehaviour
         for (int i = countdownDuration; i > 0; i--)
         {
             countdownRemaining = i;
+            ShowCountdown("Make a pose!", countdownRemaining);
 
             yield return new WaitForSecondsRealtime(1f);
         }
@@ -137,6 +137,7 @@ public class PoseRecordingController : MonoBehaviour
         state = RecordingState.Capturing;
 
         statusMessage = "Generating wall...";
+        ShowInstruction(statusMessage);
 
         // Allow the UI to display the capturing state.
         yield return null;
@@ -174,103 +175,24 @@ public class PoseRecordingController : MonoBehaviour
         posePreview.SetPreviewVisible(false);
 
         cutGenerator.SetLivePreview(false);
+        HideOverlay();
     }
 
-    // =========================================================
-    // TEMPORARY DEBUG UI
-    // =========================================================
-
-    private void OnGUI()
+    private void ShowInstruction(string message)
     {
-        //if (!showDebugUI)
-        //    return;
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.ShowInstruction(message);
+    }
 
-        //GUILayout.BeginArea(
-        //    new Rect(15, 15, 300, 170),
-        //    GUI.skin.box
-        //);
+    private void ShowCountdown(string message, int value)
+    {
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.ShowCountdown(message, value);
+    }
 
-        //GUILayout.Label(
-        //    "POSE RECORDING SYSTEM",
-        //    GUI.skin.box
-        //);
-
-        //GUILayout.Label("State: " + state);
-
-        //if (GeneratedWallStorage.Instance != null)
-        //{
-        //    GUILayout.Label(
-        //        "Recorded walls: " + GeneratedWallStorage.Instance.Count
-        //    );
-        //}
-
-        //GUILayout.Space(10);
-
-        //switch (state)
-        //{
-        //    case RecordingState.Idle:
-        //        GUILayout.Label("Waiting for a pose turn...");
-        //        break;
-
-        //    case RecordingState.Recording:
-        //        GUILayout.Label("Press R to begin countdown.");
-        //        GUILayout.Label("Press ESC to cancel.");
-        //        break;
-
-        //    case RecordingState.Countdown:
-        //        GUILayout.Label(
-        //            "Capturing in: " + countdownRemaining
-        //        );
-        //        break;
-
-        //    case RecordingState.Capturing:
-        //        GUILayout.Label("Generating wall...");
-        //        break;
-        //}
-
-        //GUILayout.Space(5);
-
-        //GUILayout.Label(statusMessage);
-
-        //GUILayout.EndArea();
-
-        // Show the pose prompt and countdown together.
-        if (state == RecordingState.Countdown)
-        {
-            GUIStyle promptStyle = new GUIStyle(GUI.skin.label);
-            promptStyle.fontSize = 36;
-            promptStyle.fontStyle = FontStyle.Bold;
-            promptStyle.alignment = TextAnchor.MiddleCenter;
-            promptStyle.normal.textColor = Color.white;
-
-            GUI.Label(
-                new Rect(Screen.width / 2f - 200f, 40f, 400f, 60f),
-                "Make a pose!",
-                promptStyle
-            );
-
-            GUIStyle countdownStyle =
-                new GUIStyle(GUI.skin.label);
-
-            countdownStyle.fontSize = 80;
-
-            countdownStyle.fontStyle = FontStyle.Bold;
-
-            countdownStyle.alignment =
-                TextAnchor.MiddleCenter;
-
-            countdownStyle.normal.textColor = Color.white;
-
-            GUI.Label(
-                new Rect(
-                    Screen.width / 2f - 100f,
-                    Screen.height / 2f - 100f,
-                    200f,
-                    200f
-                ),
-                countdownRemaining.ToString(),
-                countdownStyle
-            );
-        }
+    private void HideOverlay()
+    {
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.Hide();
     }
 }
