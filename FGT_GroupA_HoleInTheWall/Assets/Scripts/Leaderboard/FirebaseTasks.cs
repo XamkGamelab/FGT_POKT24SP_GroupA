@@ -7,6 +7,13 @@ using UnityEngine;
 
 public class FirebaseTasks : Singleton<FirebaseTasks>
 {
+    async public Task<DataSnapshot> GetLeaders()
+    {
+        return await FirebaseDatabase.DefaultInstance
+            .GetReference("leaderboards")
+            .GetValueAsync();
+    }
+
     async public Task<DataSnapshot> AddScoreToLeaders(string name, long score, int maxScores)
     {
         Task<DataSnapshot> updateLeaderboards = FirebaseDatabase.DefaultInstance.GetReference("leaderboards").RunTransaction(mutableData => {
