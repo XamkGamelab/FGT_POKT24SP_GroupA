@@ -8,17 +8,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: DarkWood
-    second: {fileID: 2100000, guid: 0b68c5f129efc01498b699935d231f8f, type: 2}
+    second: {fileID: 2100000, guid: 02125b6c5878abd4b907adb01511a163, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Metal
-    second: {fileID: 2100000, guid: 4625901adbead3440bbcb12ddd1bfb12, type: 2}
+    second: {fileID: 2100000, guid: 3d936e304f6bc5846941e8609a88c112, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: StoneBase
-    second: {fileID: 2100000, guid: b618dbeb52dd6ca4db64760143654eb7, type: 2}
+    second: {fileID: 2100000, guid: 1745414e6d1246d49b326f294235daa0, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

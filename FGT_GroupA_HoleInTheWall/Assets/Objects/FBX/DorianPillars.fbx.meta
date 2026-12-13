@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: StoneBase
-    second: {fileID: 2100000, guid: b618dbeb52dd6ca4db64760143654eb7, type: 2}
+    second: {fileID: 2100000, guid: 1745414e6d1246d49b326f294235daa0, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
