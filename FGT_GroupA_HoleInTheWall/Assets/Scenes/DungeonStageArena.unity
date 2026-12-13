@@ -310,61 +310,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 944eabfd976b2b64dbc015911eb5b40b, type: 3}
---- !u!1 &601610941
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 601610943}
-  - component: {fileID: 601610942}
-  m_Layer: 0
-  m_Name: ObstacleManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &601610942
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 601610941}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 102b7586b3cc7174daebe7e4561ec8ca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ObstacleManager
-  mediumDifficultyTurnThreshold: 10
-  hardDifficultyTurnThreshold: 30
-  poseTurnPercent: 30
-  scoreMultipliers:
-  - 1
-  - 1.5
-  - 2
-  obstacles:
-  - {fileID: 1088751320096631111, guid: 1373010b985ceb3469deb1442306ed84, type: 3}
-  obstacleSpawnPoint: {fileID: 1654995297}
-  obstacleHolder: {fileID: 914766}
---- !u!4 &601610943
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 601610941}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &628312949
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -588,6 +533,75 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1426531024147045385, guid: 944eabfd976b2b64dbc015911eb5b40b, type: 3}
   m_PrefabInstance: {fileID: 534238042}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1281919975
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1273742251193396109, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_Name
+      value: ObstacleManager
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1312567480735526060, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: obstacleHolder
+      value: 
+      objectReference: {fileID: 914766}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: obstacleSpawnPoint
+      value: 
+      objectReference: {fileID: 1654995297}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: 'obstacles.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1088751320096631111, guid: 1373010b985ceb3469deb1442306ed84, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
 --- !u!1 &1288164955
 GameObject:
   m_ObjectHideFlags: 0
@@ -1371,4 +1385,4 @@ SceneRoots:
   - {fileID: 1399059698}
   - {fileID: 1654995297}
   - {fileID: 914766}
-  - {fileID: 601610943}
+  - {fileID: 1281919975}

@@ -91,8 +91,10 @@ public class Player : MonoBehaviour
     }
     public void TakeDmg()
     {
-        //OnObstacleHit(this);
         if(hitCurWall)
+            return;
+
+        if(ScoreAddedCurWall)
             return;
 
         health.Value--;
@@ -160,7 +162,6 @@ public class Player : MonoBehaviour
     private IEnumerator FlashRed()
     {
         rend.material.color = Color.red;
-        print("moi");
         yield return new WaitForSeconds(1f);
         rend.material.color = ogColor;
     }
