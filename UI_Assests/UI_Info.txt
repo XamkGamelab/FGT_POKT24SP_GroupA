@@ -9,5 +9,7 @@ Colors:
 -ffe800 (yellow)
 -676767 (dark grey)
 -1F2023 (darker grey for the score and multiplier)
+-e0a114 (trophy gold bright outside)
+
 
 Font: Muro

@@ -32,6 +32,10 @@ public class GameManager : MonoBehaviour
 
     private bool pauseCountdownActive;
     private Coroutine pauseCountdownCoroutine;
+    private Coroutine startGameCoroutine;
+    private IDisposable startGameSubscription;
+    private int selectedSceneBuildIndex = -1;
+    private Scene selectedScene;
     private GameState previousGameState = GameState.Menu;
     public float WallWaitTime => wallWaitTime;
 
@@ -47,12 +51,14 @@ public class GameManager : MonoBehaviour
 
 
     public static readonly UnityEvent CheckForStartGameEvent = new UnityEvent();
+    public static readonly UnityEvent RunStartEvent = new UnityEvent();
     public static Action OnInitBodyController = delegate { };
 
     public static readonly UnityEvent EndGameEvent = new UnityEvent();
     public static readonly UnityEventBool OnPauseGameEvent = new UnityEventBool();
 
     public static readonly UnityEvent OnObstaclePassEvent = new UnityEvent();
+    public static readonly UnityEventInt ChangeMapEvent = new UnityEventInt();
 
 
     private ReactiveProperty<GameState> curGameState = new ReactiveProperty<GameState>(GameState.Menu);
@@ -71,41 +77,11 @@ public class GameManager : MonoBehaviour
         else
             Destroy(this);
 
-        CheckForStartGameEvent.AddListener(() =>
-        {
-            if (!CanAccessCameraFeed(out string cameraError))
-            {
-                Debug.LogError($"Cannot start game: {cameraError}");
-                return;
-            }
-
-            curGameState.Value = GameState.Paused;
-
-            SpawnPlayers().ToObservable()
-                .SelectMany(PoseRouter.Instance.HandleBodyCalibration())
-                .Subscribe(
-                onSuccess =>
-                {
-                    CanvasManager.CloseCanvas.Invoke(CanvasManager.CanvasType.Overlay);
-                    StartGame();
-                }, onError =>
-                {
-                    //Return to mainmenu if cannot start
-                    EndGameEvent.Invoke();
-                    CanvasManager.ShowCanvas.Invoke("MainMenu");
-                });
-        });
-
-        EndGameEvent.AddListener(() =>
-        {
-            curGameState.Value = GameState.Menu;
-            if (players.Count > 0)
-                LastScore = players[0].Score;
-
-            DeletePlayers();
-
-            //PlayMenuMusic();
-        });
+        CheckForStartGameEvent.AddListener(HandleCheckForStartGame);
+        ChangeMapEvent.AddListener(HandleChangeMap);
+        EndGameEvent.AddListener(HandleEndGame);
+        OnPauseGameEvent.AddListener(HandlePauseGame);
+        OnObstaclePassEvent.AddListener(CheckForGameSpeed);
 
         curGameState.ObserveOnMainThread().Subscribe(state =>
         {
@@ -120,18 +96,157 @@ public class GameManager : MonoBehaviour
             previousGameState = state;
         });
 
-        //Called When game is paused
-        OnPauseGameEvent.AddListener((isPaused) =>
-        {
-            curGameState.Value = isPaused ? GameState.Paused : GameState.GameOn;
-        });
-
-        OnObstaclePassEvent.AddListener(CheckForGameSpeed);
-
-
-        //Load UI and GameArena
         SceneManager.LoadScene(1, LoadSceneMode.Additive);
     }
+
+    private void HandleChangeMap(int buildIndex)
+    {
+        if (selectedSceneBuildIndex == buildIndex)
+            return;
+
+        int previousSceneBuildIndex = selectedSceneBuildIndex;
+        selectedSceneBuildIndex = buildIndex;
+
+        if (previousSceneBuildIndex >= 0)
+            SceneManager.UnloadSceneAsync(previousSceneBuildIndex);
+
+        SceneManager.LoadScene(buildIndex, LoadSceneMode.Additive);
+        selectedScene = SceneManager.GetSceneByBuildIndex(buildIndex);
+    }
+
+    private void HandleCheckForStartGame()
+    {
+        if (CurGameState != GameState.Menu || startGameCoroutine != null || startGameSubscription != null)
+            return;
+
+        if (!CanAccessCameraFeed(out string cameraError))
+        {
+            Debug.LogError($"Cannot start game: {cameraError}");
+            return;
+        }
+
+        if (selectedSceneBuildIndex < 0)
+        {
+            Debug.LogError("Cannot start game because no arena scene has been selected.", this);
+            return;
+        }
+
+        startGameCoroutine = StartCoroutine(LoadArenaAndStartGame());
+    }
+
+    private IEnumerator LoadArenaAndStartGame()
+    {
+        if (!selectedScene.IsValid() || !selectedScene.isLoaded)
+        {
+            AsyncOperation loadOperation = SceneManager.LoadSceneAsync(selectedSceneBuildIndex, LoadSceneMode.Additive);
+            if (loadOperation == null)
+            {
+                Debug.LogError($"Failed to start loading scene at build index {selectedSceneBuildIndex}.", this);
+                startGameCoroutine = null;
+                yield break;
+            }
+
+            yield return loadOperation;
+            selectedScene = SceneManager.GetSceneByBuildIndex(selectedSceneBuildIndex);
+        }
+
+        if (!selectedScene.IsValid() || !selectedScene.isLoaded)
+        {
+            Debug.LogError($"Scene at build index {selectedSceneBuildIndex} did not load successfully.", this);
+            startGameCoroutine = null;
+            yield break;
+        }
+
+        startGameCoroutine = null;
+
+        RunStartEvent.Invoke();
+        gameTime = 0f;
+        time = TimeSpan.Zero;
+        gameSpeed = startGameSpeed;
+        LastScore = 0;
+        ResetPauseCountdown();
+        UIScoreController.ChangeGameTimeUIEvent.Invoke("00:00:000");
+        curGameState.Value = GameState.Paused;
+
+        startGameSubscription = SpawnPlayers().ToObservable()
+            .SelectMany(PoseRouter.Instance.HandleBodyCalibration())
+            .Subscribe(
+            onSuccess =>
+            {
+                startGameSubscription = null;
+                CanvasManager.CloseCanvas.Invoke(CanvasManager.CanvasType.Overlay);
+                StartGame();
+            }, onError =>
+            {
+                startGameSubscription = null;
+                EndGameEvent.Invoke();
+                CanvasManager.ShowCanvas.Invoke("MainMenu");
+            });
+    }
+
+    private void HandleEndGame()
+    {
+        if (players.Count > 0)
+            LastScore = players[0].Score;
+
+        if (startGameCoroutine != null)
+        {
+            StopCoroutine(startGameCoroutine);
+            startGameCoroutine = null;
+        }
+
+        if (startGameSubscription != null)
+        {
+            startGameSubscription.Dispose();
+            startGameSubscription = null;
+        }
+
+        ResetPauseCountdown();
+        curGameState.Value = GameState.Menu;
+        DeletePlayers();
+    }
+
+    private void HandlePauseGame(bool isPaused)
+    {
+        curGameState.Value = isPaused ? GameState.Paused : GameState.GameOn;
+    }
+
+    private void ResetPauseCountdown()
+    {
+        if (pauseCountdownCoroutine != null)
+        {
+            StopCoroutine(pauseCountdownCoroutine);
+            pauseCountdownCoroutine = null;
+        }
+
+        pauseCountdownActive = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (startGameCoroutine != null)
+        {
+            StopCoroutine(startGameCoroutine);
+            startGameCoroutine = null;
+        }
+
+        if (startGameSubscription != null)
+        {
+            startGameSubscription.Dispose();
+            startGameSubscription = null;
+        }
+
+        ResetPauseCountdown();
+        CheckForStartGameEvent.RemoveListener(HandleCheckForStartGame);
+        ChangeMapEvent.RemoveListener(HandleChangeMap);
+        EndGameEvent.RemoveListener(HandleEndGame);
+        OnPauseGameEvent.RemoveListener(HandlePauseGame);
+        OnObstaclePassEvent.RemoveListener(CheckForGameSpeed);
+
+        if (Instance == this)
+            Instance = null;
+    }
+
     private bool CanAccessCameraFeed(out string error)
     {
         if (ImageSourceProvider.ImageSource is not WebCamSource webcamSource)
@@ -198,9 +313,6 @@ public class GameManager : MonoBehaviour
 
     private void StartGame()
     {
-        gameSpeed = startGameSpeed;
-        LastScore = 0;
-
         // PlayGameMusic();
         curGameState.Value = GameState.GameOn;
         CanvasManager.ShowGameCanvas.Invoke();

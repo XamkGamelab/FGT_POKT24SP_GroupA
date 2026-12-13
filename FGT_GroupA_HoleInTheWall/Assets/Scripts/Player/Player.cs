@@ -168,6 +168,7 @@ public class Player : MonoBehaviour
 
     private void OnDestroy()
     {
+        OnPlayerDeath -= HandleDeath;
         ObstacleManager.NextTurnEvent.RemoveListener(ResetHit);
     }
 }
