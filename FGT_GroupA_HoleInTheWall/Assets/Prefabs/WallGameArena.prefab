@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 2314086557394073999}
   - component: {fileID: 7541385163471923167}
   m_Layer: 0
-  m_Name: WallOrigin
+  m_Name: WallGameArena
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

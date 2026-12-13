@@ -1207,11 +1207,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GeneratedWallStorage
   initialWalls:
-  - wall: {fileID: 6150817418765869249, guid: 2aa5a3b7d22e67649b59b62704acb7ef, type: 3}
+  - wall: {fileID: 8633993015219418513, guid: ac96d71c8a0ff5e40a59bef36a2c7584, type: 3}
     difficulty: 0
-  - wall: {fileID: 8043894566655953230, guid: d01d1c4dd535eef40a0ae498783f7f84, type: 3}
+  - wall: {fileID: 2687830820787970717, guid: eb445356cb10a284a87bf9a6d463c830, type: 3}
     difficulty: 0
-  - wall: {fileID: 3470071694347998151, guid: c187926fba67f2e43bc3828b0ab52e28, type: 3}
+  - wall: {fileID: 498632345725694156, guid: cf7c9a7aef41f3e4babf2b9bbb86ec2b, type: 3}
     difficulty: 0
 --- !u!4 &1357362110
 Transform:
