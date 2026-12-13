@@ -80,10 +80,12 @@ public class GameManager : SingletonMono<GameManager>
                 if (pauseCountdownCoroutine != null)
                     StopCoroutine(pauseCountdownCoroutine);
 
-                pauseCountdownCoroutine = StartCoroutine(StartFromPauseTimer());
+                pauseCountdownCoroutine = StartCoroutine(StartFromPauseTimer(state));
             }
-
-            previousGameState = state;
+            else
+            {
+                previousGameState = state;
+            }
         });
 
         SceneManager.LoadScene(1, LoadSceneMode.Additive);
@@ -295,7 +297,7 @@ public class GameManager : SingletonMono<GameManager>
         //PlayMenuMusic();
     }
 
-    private IEnumerator StartFromPauseTimer()
+    private IEnumerator StartFromPauseTimer(GameState state)
     {
         pauseCountdownActive = true;
         float remainingTime = Mathf.Max(0f, pauseToGameCountdown);
@@ -318,6 +320,8 @@ public class GameManager : SingletonMono<GameManager>
         GUIDrawHelper.Instance.Hide();
         pauseCountdownActive = false;
         pauseCountdownCoroutine = null;
+
+        previousGameState = state;
     }
 
     private void StartGame()

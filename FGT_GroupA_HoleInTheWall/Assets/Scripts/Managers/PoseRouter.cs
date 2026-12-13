@@ -8,18 +8,18 @@ using UnityEngine.Events;
 public enum HumanTrackingPoint
 {
     Head = 0,
-    LeftShoulder = 11,
-    RightShoulder = 12,
-    LeftElbow = 13,
-    RightElbow = 14,
-    LeftWrist = 15,
-    RightWrist = 16,
-    LeftHip = 23,
-    RightHip = 24,
-    LeftKnee = 25,
-    RightKnee = 26,
-    LeftAnkle = 27,
-    RightAnkle = 28
+    LeftShoulder = 12,
+    RightShoulder = 11,
+    LeftElbow = 14,
+    RightElbow = 13,
+    LeftWrist = 16,
+    RightWrist = 15,
+    LeftHip = 24,
+    RightHip = 23,
+    LeftKnee = 26,
+    RightKnee = 25,
+    LeftAnkle = 28,
+    RightAnkle = 27
 }
 
 public class PoseRouter : SingletonMono<PoseRouter>
@@ -390,7 +390,7 @@ public class PoseRouter : SingletonMono<PoseRouter>
         foreach (var landmark in world)
         {
             mappedWorld.Add(new Vector3(
-                -landmark.x,
+                landmark.x,
                 -landmark.y,
                 -landmark.z
             ));
