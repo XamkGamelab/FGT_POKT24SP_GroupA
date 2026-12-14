@@ -97,6 +97,8 @@ public class PoseRecordingController : MonoBehaviour
             statusMessage = "No pose detected.";
             ReturnToIdle();
             ShowInstruction(statusMessage);
+            ObstacleManager.NextTurnEvent.Invoke();
+            GUIDrawHelper.Instance.Hide();
             return;
         }
 
@@ -127,7 +129,7 @@ public class PoseRecordingController : MonoBehaviour
         for (int i = countdownDuration; i > 0; i--)
         {
             countdownRemaining = i;
-            ShowCountdown("Make a pose!", countdownRemaining);
+            ShowCountdown("Make a pose to create a wall!", countdownRemaining);
 
             yield return new WaitForSecondsRealtime(1f);
         }

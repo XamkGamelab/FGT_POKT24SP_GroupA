@@ -512,8 +512,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   gameSpeedDecrease: 0.1
-  startGameSpeed: 10
-  minGameSpeed: 1
+  startGameSpeed: 5
+  minGameSpeed: 3
   wallWaitTime: 5
   pauseToGameCountdown: 3
   playerPrefab: {fileID: 605760450605406556, guid: a6e1173b7efff3846add8bcbd1bf2478, type: 3}
@@ -548,10 +548,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1342f8658c75cf043b23b7c54ff59550, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GUIDrawHelper
-  instructionFontSize: 26
+  instructionFontSize: 64
   countdownFontSize: 100
   topOffset: 40
-  instructionHeight: 100
+  instructionHeight: 200
 --- !u!1 &734190408
 GameObject:
   m_ObjectHideFlags: 0
@@ -974,7 +974,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8571076844135231236, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 2.0600586
+      value: 364
       objectReference: {fileID: 0}
     - target: {fileID: 8571076844286272849, guid: 140d1d2c406167c50819d89f86d9092e, type: 3}
       propertyPath: m_AnchorMax.y
@@ -1536,8 +1536,8 @@ MonoBehaviour:
   neckWidth: 0.2
   headWidth: 0.4
   torsoPadding: 0.08
-  easyWidthMultiplier: 1.35
-  mediumWidthMultiplier: 1
+  easyWidthMultiplier: 1
+  mediumWidthMultiplier: 0.75
   hardWidthMultiplier: 0.5
   clearance: 0.18
   depthPadding: 0.05

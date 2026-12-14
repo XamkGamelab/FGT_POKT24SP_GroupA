@@ -590,6 +590,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 914766}
     - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: poseTurnPercent
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
       propertyPath: obstacleSpawnPoint
       value: 
       objectReference: {fileID: 1654995297}
@@ -597,6 +601,14 @@ PrefabInstance:
       propertyPath: 'obstacles.Array.data[0]'
       value: 
       objectReference: {fileID: 1088751320096631111, guid: 1373010b985ceb3469deb1442306ed84, type: 3}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: hardDifficultyTurnThreshold
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 1784479860033891308, guid: dd9249362f89f6b4a9c44219b7e9dbff, type: 3}
+      propertyPath: mediumDifficultyTurnThreshold
+      value: 5
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -919,7 +931,7 @@ Transform:
   m_GameObject: {fileID: 1654995296}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2, z: -8.53}
+  m_LocalPosition: {x: 0, y: 2, z: 10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
