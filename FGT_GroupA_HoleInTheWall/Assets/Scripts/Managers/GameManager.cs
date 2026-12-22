@@ -7,10 +7,8 @@ using UniRx;
 using UnityEngine.SceneManagement;
 using Mediapipe.Unity;
 using Mediapipe.Unity.Sample;
-using Mediapipe.Unity.Sample.UI;
 
-
-public class GameManager : MonoBehaviour
+public class GameManager : SingletonMono<GameManager>
 {
     public enum GameState
     {
@@ -67,16 +65,8 @@ public class GameManager : MonoBehaviour
     private float gameTime = 0f;
     public int LastScore { get; private set; }
 
-    public static GameManager Instance = null;
-
-
     private void Awake()
     {
-        if (Instance == null)
-            Instance = this;
-        else
-            Destroy(this);
-
         CheckForStartGameEvent.AddListener(HandleCheckForStartGame);
         ChangeMapEvent.AddListener(HandleChangeMap);
         EndGameEvent.AddListener(HandleEndGame);
@@ -90,10 +80,12 @@ public class GameManager : MonoBehaviour
                 if (pauseCountdownCoroutine != null)
                     StopCoroutine(pauseCountdownCoroutine);
 
-                pauseCountdownCoroutine = StartCoroutine(StartFromPauseTimer());
+                pauseCountdownCoroutine = StartCoroutine(StartFromPauseTimer(state));
             }
-
-            previousGameState = state;
+            else
+            {
+                previousGameState = state;
+            }
         });
 
         SceneManager.LoadScene(1, LoadSceneMode.Additive);
@@ -202,12 +194,23 @@ public class GameManager : MonoBehaviour
         }
 
         ResetPauseCountdown();
+        GUIDrawHelper.Instance.Hide();
         curGameState.Value = GameState.Menu;
         DeletePlayers();
     }
 
     private void HandlePauseGame(bool isPaused)
     {
+        if (isPaused)
+        {
+            ResetPauseCountdown();
+            GUIDrawHelper.Instance.ShowInstruction("Paused");
+        }
+        else
+        {
+            GUIDrawHelper.Instance.Hide();
+        }
+
         curGameState.Value = isPaused ? GameState.Paused : GameState.GameOn;
     }
 
@@ -220,9 +223,11 @@ public class GameManager : MonoBehaviour
         }
 
         pauseCountdownActive = false;
+        if (GUIDrawHelper.Instance != null)
+            GUIDrawHelper.Instance.Hide();
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         if (startGameCoroutine != null)
         {
@@ -242,9 +247,7 @@ public class GameManager : MonoBehaviour
         EndGameEvent.RemoveListener(HandleEndGame);
         OnPauseGameEvent.RemoveListener(HandlePauseGame);
         OnObstaclePassEvent.RemoveListener(CheckForGameSpeed);
-
-        if (Instance == this)
-            Instance = null;
+        base.OnDestroy();
     }
 
     private bool CanAccessCameraFeed(out string error)
@@ -294,21 +297,31 @@ public class GameManager : MonoBehaviour
         //PlayMenuMusic();
     }
 
-    private IEnumerator StartFromPauseTimer()
+    private IEnumerator StartFromPauseTimer(GameState state)
     {
         pauseCountdownActive = true;
         float remainingTime = Mathf.Max(0f, pauseToGameCountdown);
 
+        int displayedCountdown = Mathf.CeilToInt(remainingTime);
+        GUIDrawHelper.Instance.ShowCountdown("Starting in", displayedCountdown);
+
         while (remainingTime > 0f)
         {
-            //Here you can update the UI to show the unpause countdown timer
-            //UIScoreController.ChangeGameTimeUIEvent.Invoke($"Starting in {Mathf.CeilToInt(remainingTime)}");
             remainingTime -= Time.deltaTime;
+            int nextCountdown = Mathf.CeilToInt(Mathf.Max(0f, remainingTime));
+            if (nextCountdown != displayedCountdown)
+            {
+                displayedCountdown = nextCountdown;
+                GUIDrawHelper.Instance.UpdateCountdown(displayedCountdown);
+            }
             yield return null;
         }
 
+        GUIDrawHelper.Instance.Hide();
         pauseCountdownActive = false;
         pauseCountdownCoroutine = null;
+
+        previousGameState = state;
     }
 
     private void StartGame()
@@ -322,7 +335,7 @@ public class GameManager : MonoBehaviour
     public void EndGameWithLeaderboardEntry()
     {
         EndGameEvent.Invoke();
-        CanvasManager.ShowCanvas.Invoke("AddEntryToLeaderboard");
+        CanvasManager.ShowCanvas.Invoke("LeaderboardEntry");
     }
 
     private void Update()

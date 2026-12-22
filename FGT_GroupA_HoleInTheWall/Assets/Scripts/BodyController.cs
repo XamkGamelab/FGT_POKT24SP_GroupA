@@ -636,7 +636,7 @@ public class BodyController : MonoBehaviour
             Mid(HumanTrackingPoint.LeftAnkle, HumanTrackingPoint.RightAnkle);
 
         Vector3 movement = Vector3.zero;
-        movement.x = currentFootPosition.x - initialFootPosition.x;
+        movement.x = currentHip.x - initialHipPosition.x;
         movement.y = (currentHip.y - initialHipPosition.y) -
             (currentFootPosition.y - initialFootPosition.y);
 

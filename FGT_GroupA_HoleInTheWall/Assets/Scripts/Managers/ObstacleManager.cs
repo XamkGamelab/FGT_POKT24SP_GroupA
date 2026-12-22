@@ -5,7 +5,7 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class ObstacleManager : MonoBehaviour
+public class ObstacleManager : SingletonMono<ObstacleManager>
 {
     public enum Difficulty
     {
@@ -52,11 +52,12 @@ public class ObstacleManager : MonoBehaviour
         GameManager.EndGameEvent.AddListener(ResetRun);
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         NextTurnEvent.RemoveListener(HandleNextTurn);
         GameManager.RunStartEvent.RemoveListener(InitializeRun);
         GameManager.EndGameEvent.RemoveListener(ResetRun);
+        base.OnDestroy();
     }
 
     private void HandleNextTurn()

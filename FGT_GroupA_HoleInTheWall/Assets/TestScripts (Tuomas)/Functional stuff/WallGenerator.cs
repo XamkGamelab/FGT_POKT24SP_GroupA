@@ -58,6 +58,7 @@ public class WallGenerator : MonoBehaviour
         if (!Application.isPlaying || hasGenerated)
             return;
 
+
         if (GeneratedWallStorage.Instance == null || gapObject == null)
         {
             Debug.LogError("WallGenerator is missing references.");

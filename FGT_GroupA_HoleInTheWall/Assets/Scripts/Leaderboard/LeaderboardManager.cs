@@ -18,7 +18,19 @@ public class LeaderboardManager : SingletonMono<LeaderboardManager>
     private void Awake()
     {
         SubmitScoreEvent.AddListener(SubmitScore);
+
+        FirebaseTasks.Instance.GetLeaders()
+            .ToObservable()
+            .ObserveOnMainThread()
+            .Subscribe(
+                leaderboardData =>
+                {
+                    if (leaderboardData != null && leaderboardData.Exists)
+                        DisplayEntries(leaderboardData);
+                },
+                Debug.LogException);
     }
+
     private void CleanEntries()
     {
         foreach(LeaderboardEntry entry in leaderboardEntries)

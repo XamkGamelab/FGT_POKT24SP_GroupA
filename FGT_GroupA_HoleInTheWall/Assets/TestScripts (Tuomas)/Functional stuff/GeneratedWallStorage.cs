@@ -27,10 +27,11 @@ public class GeneratedWallStorage : SingletonMono<GeneratedWallStorage>
         GameManager.EndGameEvent.AddListener(ResetRun);
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         GameManager.RunStartEvent.RemoveListener(InitializeRun);
         GameManager.EndGameEvent.RemoveListener(ResetRun);
+        base.OnDestroy();
     }
 
     private void InitializeRun()
