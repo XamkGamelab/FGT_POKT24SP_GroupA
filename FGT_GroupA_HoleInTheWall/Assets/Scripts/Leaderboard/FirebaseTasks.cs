@@ -1,6 +1,7 @@
 using Firebase.Database;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -9,13 +10,28 @@ public class FirebaseTasks : Singleton<FirebaseTasks>
 {
     async public Task<DataSnapshot> GetLeaders()
     {
-        return await FirebaseDatabase.DefaultInstance
-            .GetReference("leaderboards")
-            .GetValueAsync();
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var snapshot = await FirebaseDatabase.DefaultInstance
+                .GetReference("leaderboards")
+                .GetValueAsync();
+            sw.Stop();
+            UnityEngine.Debug.Log($"[NetTest] GetLeaders OK in {sw.ElapsedMilliseconds} ms");
+            return snapshot;
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            UnityEngine.Debug.LogWarning($"[NetTest] GetLeaders FAIL after {sw.ElapsedMilliseconds} ms: {ex.Message}");
+            throw;
+        }
     }
 
     async public Task<DataSnapshot> AddScoreToLeaders(string name, long score, int maxScores)
     {
+        var swTx = Stopwatch.StartNew();
+
         Task<DataSnapshot> updateLeaderboards = FirebaseDatabase.DefaultInstance.GetReference("leaderboards").RunTransaction(mutableData => {
             List<object> leaders = mutableData.Value as List<object>;
 
@@ -50,18 +66,22 @@ public class FirebaseTasks : Singleton<FirebaseTasks>
         try
         {
             await updateLeaderboards;
+            swTx.Stop();
+            UnityEngine.Debug.Log($"[NetTest] AddScoreToLeaders OK in {swTx.ElapsedMilliseconds} ms");
             return updateLeaderboards.Result;
         }
-        catch(DatabaseException de)
+        catch (DatabaseException de)
         {
-            Debug.LogWarning(de.Message);
+            swTx.Stop();
+            UnityEngine.Debug.LogWarning($"[NetTest] AddScoreToLeaders DB error after {swTx.ElapsedMilliseconds} ms: {de.Message}");
             return null;
         }
         catch (AggregateException ae)
         {
-            Debug.LogWarning(ae.InnerException.Message);
+            swTx.Stop();
+            string msg = ae.InnerException != null ? ae.InnerException.Message : ae.Message;
+            UnityEngine.Debug.LogWarning($"[NetTest] AddScoreToLeaders agg error after {swTx.ElapsedMilliseconds} ms: {msg}");
             return null;
         }
-
     }
 }
